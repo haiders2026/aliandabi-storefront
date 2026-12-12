@@ -4,19 +4,21 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "./CartProvider";
 import { ShapeIcon } from "./ShapeIcon";
+import type { VariantInfo } from "@/lib/productDetails";
+import { TrustBadges } from "./TrustBadges";
 
 type Attr = { name: string; terms: { name: string; slug: string }[] };
 type Variation = { id: number; attributes: { name: string; value: string }[] };
 type PriceBlock = { price: string; regular_price: string; sale_price: string; currency_symbol: string; currency_minor_unit: number };
 type VariationImage = { id: number; src: string; thumbnail: string; alt: string };
-type VariationData = { prices?: PriceBlock; image?: VariationImage | null; sku?: string };
+type VariationData = { prices?: PriceBlock; image?: VariationImage | null; sku?: string; inStock?: boolean; variant?: VariantInfo };
 
 // Fill colors for metal swatches, matched on the term name or slug.
 const METAL_FILLS: [RegExp, string][] = [
   [/rose/i, "linear-gradient(135deg, #f6d3c4, #d99a83 55%, #b9735d)"],
-  [/yellow|gold/i, "linear-gradient(135deg, #f8e7a8, #d8b25a 55%, #b58d35)"],
   [/two.?tone/i, "linear-gradient(135deg, #f1f1f1 50%, #d8b25a 50%)"],
-  [/white|platinum|silver/i, "linear-gradient(135deg, #ffffff, #dcdcdc 55%, #b8b8b8)"],
+  [/white|platinum|silver/i, "linear-gradient(135deg, #ffffff, #d6d6d6 55%, #a9a9a9)"], // before "gold", so "White Gold" is white
+  [/yellow|gold/i, "linear-gradient(135deg, #f3dc7a, #c9a227 50%, #9c7a12)"],
   [/black/i, "linear-gradient(135deg, #555, #222)"],
 ];
 
@@ -24,6 +26,12 @@ function swatchKind(attrName: string): "color" | "shape" | "text" {
   if (/colou?r|metal/i.test(attrName)) return "color";
   if (/shape/i.test(attrName)) return "shape";
   return "text";
+}
+
+// Short row labels: "Total Gem Weight (cts)" reads as "Carat", like the reference design.
+function rowLabel(attrName: string) {
+  if (/carat|cts|gem.?weight/i.test(attrName)) return "Carat";
+  return attrName;
 }
 
 function same(a: string, b: string) {
@@ -51,22 +59,50 @@ export type BuyBoxProps = {
   purchasable: boolean;
   variationAttributes: Attr[]; // only attributes that drive variations
   variations: Variation[];
+  customizeHref?: string;
 };
 
 function money(value: string, p: PriceBlock) {
   const n = Number(value) / 10 ** p.currency_minor_unit;
-  return `${p.currency_symbol}${n.toLocaleString("en-US", {
-    minimumFractionDigits: p.currency_minor_unit,
-    maximumFractionDigits: p.currency_minor_unit,
-  })}`;
+  const digits = Number.isInteger(n) ? 0 : p.currency_minor_unit; // $999 rather than $999.00
+  return `${p.currency_symbol}${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
+// A row of text options (carat sizes) that scrolls sideways, with an arrow when there are more than fit.
+function ScrollRow({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      el.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  return (
+    <div className={`opt-scroll${more ? " has-more" : ""}`}>
+      <div className="opt-scroll-track" ref={ref}>
+        {children}
+      </div>
+      {more && (
+        <button type="button" className="opt-scroll-next" aria-label="More options" onClick={() => ref.current?.scrollBy({ left: 160, behavior: "smooth" })}>
+          ›
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function BuyBox(props: BuyBoxProps) {
   const { add } = useCart();
   const [qty, setQty] = useState(1);
   const [selected, setSelected] = useState<Record<string, string>>({});
-  const [variationPrices, setVariationPrices] = useState<PriceBlock | null>(null);
-  const [variationSku, setVariationSku] = useState<string | null>(null);
+  const [variationData, setVariationData] = useState<VariationData | null>(null);
   const [added, setAdded] = useState(false);
 
   const isVariable = props.type === "variable" && props.variationAttributes.length > 0;
@@ -111,19 +147,27 @@ export function BuyBox(props: BuyBoxProps) {
   }, [preview]);
 
   useEffect(() => {
-    setVariationPrices(null);
-    setVariationSku(null);
+    setVariationData(null);
     if (!matched) return;
     let cancelled = false;
     loadVariation(matched.id).then((data) => {
-      if (cancelled) return;
-      if (data?.prices) setVariationPrices(data.prices);
-      if (data?.sku) setVariationSku(data.sku);
+      if (!cancelled && data) setVariationData(data);
     });
     return () => {
       cancelled = true;
     };
   }, [matched]);
+
+  // Tell the Description and Specifications tabs what has been chosen. "variant" holds the chosen
+  // variation's title, description and stone/size details (null = show the product's own).
+  useEffect(() => {
+    const chosen = Object.fromEntries(
+      props.variationAttributes
+        .filter((a) => selected[a.name])
+        .map((a) => [a.name, a.terms.find((t) => t.slug === selected[a.name])?.name ?? selected[a.name]]),
+    );
+    window.dispatchEvent(new CustomEvent("aa:selection", { detail: { chosen, sku: variationData?.sku, variant: variationData?.variant ?? null } }));
+  }, [selected, variationData, props.variationAttributes]);
 
   function choose(attr: string, slug: string) {
     setSelected((s) => {
@@ -139,15 +183,18 @@ export function BuyBox(props: BuyBoxProps) {
     return props.variations.some((v) => fits(v, others));
   }
 
-  const activePrices = variationPrices ?? props.prices;
-  const sale = activePrices.sale_price && activePrices.sale_price !== activePrices.regular_price;
-  const canAdd = props.inStock && props.purchasable && (!isVariable || Boolean(matched));
+  const activePrices = variationData?.prices ?? props.prices;
+  const sale = Boolean(activePrices.sale_price && activePrices.sale_price !== activePrices.regular_price);
+  const inStock = variationData?.inStock ?? props.inStock;
+  const sku = variationData?.sku || props.sku;
+  const canAdd = inStock && props.purchasable && (!isVariable || Boolean(matched));
+  const fromPrice = isVariable && !matched;
 
   function handleAdd() {
     if (!canAdd) return;
-    const label = isVariable
-      ? props.variationAttributes.map((a) => `${a.name}: ${a.terms.find((t) => t.slug === selected[a.name])?.name ?? selected[a.name]}`).join(", ")
-      : undefined;
+    const parts = isVariable
+      ? props.variationAttributes.map((a) => `${a.name}: ${a.terms.find((t) => t.slug === selected[a.name])?.name ?? selected[a.name]}`)
+      : [];
     add({
       productId: props.productId,
       variationId: matched?.id ?? 0,
@@ -156,9 +203,9 @@ export function BuyBox(props: BuyBoxProps) {
       unitMinor: Number(activePrices.price),
       minorUnit: activePrices.currency_minor_unit,
       symbol: activePrices.currency_symbol,
-      image: props.image,
+      image: variationData?.image?.thumbnail || variationData?.image?.src || props.image, // the chosen variation's picture
       href: props.href,
-      label,
+      label: parts.length ? parts.join(", ") : undefined,
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
@@ -166,75 +213,83 @@ export function BuyBox(props: BuyBoxProps) {
 
   return (
     <div className="buybox">
-      {(variationSku || props.sku) && <p className="muted sku">SKU {variationSku || props.sku}</p>}
-      <p className="price price-large">
-        {isVariable && !matched && !variationPrices ? (
-          <span className="muted">Choose options to see price</span>
-        ) : sale ? (
-          <>
-            <del>{money(activePrices.regular_price, activePrices)}</del> <ins>{money(activePrices.price, activePrices)}</ins>
-          </>
-        ) : (
-          money(activePrices.price, activePrices)
+      <div className="pdp-head">
+        <h1 className="pdp-title">{variationData?.variant?.title || props.name}</h1>
+        {props.customizeHref && (
+          <Link href={props.customizeHref} className="pdp-customize">
+            Customize
+          </Link>
+        )}
+      </div>
+
+      <p className="pdp-price">
+        {fromPrice && <span className="pdp-from">From</span>}
+        <b>{money(activePrices.price, activePrices)}</b>
+        {sale && <del>{money(activePrices.regular_price, activePrices)}</del>}
+        {(sale || props.onSale) && (
+          <span className="pdp-badge">
+            <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true">
+              <path d="M4 2h8l3 4-7 8-7-8z M1 6h14 M6 2 5 6l3 8 3-8-1-4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+            </svg>
+            Specials
+          </span>
         )}
       </p>
 
-      {isVariable &&
-        props.variationAttributes.map((attr) => {
-          const kind = swatchKind(attr.name);
-          const chosen = attr.terms.find((t) => t.slug === selected[attr.name]);
-          return (
-            <div key={attr.name} className="field" role="radiogroup" aria-label={attr.name}>
-              <span>
-                {attr.name}
-                {chosen && <b className="field-value">: {chosen.name}</b>}
-              </span>
-              <div className={`swatches swatches-${kind}`}>
-                {attr.terms.map((t) => {
-                  const on = selected[attr.name] === t.slug;
-                  const ok = available(attr.name, t.slug);
-                  const fill = kind === "color" ? METAL_FILLS.find(([re]) => re.test(t.name) || re.test(t.slug))?.[1] : undefined;
-                  const icon = kind === "shape" ? <ShapeIcon shape={t.slug || t.name} /> : null;
-                  return (
-                    <button
-                      key={t.slug}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      aria-label={t.name}
-                      title={t.name}
-                      disabled={!ok}
-                      className={`swatch${on ? " is-on" : ""}${fill ? " swatch-fill" : ""}`}
-                      onClick={() => choose(attr.name, t.slug)}
-                    >
-                      {fill ? (
-                        <i style={{ background: fill }} />
-                      ) : icon ? (
-                        <>
-                          {icon}
-                          <small>{t.name}</small>
-                        </>
-                      ) : (
-                        t.name
-                      )}
-                    </button>
-                  );
-                })}
+      {isVariable && (
+        <div className="pdp-options">
+          {props.variationAttributes.map((attr) => {
+            const kind = swatchKind(attr.name);
+            const buttons = attr.terms.map((t) => {
+              const on = selected[attr.name] === t.slug;
+              const ok = available(attr.name, t.slug);
+              const fill = kind === "color" ? METAL_FILLS.find(([re]) => re.test(t.name) || re.test(t.slug))?.[1] : undefined;
+              const icon = kind === "shape" ? <ShapeIcon shape={t.slug || t.name} /> : null;
+              return (
+                <button
+                  key={t.slug}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={t.name}
+                  title={t.name}
+                  disabled={!ok}
+                  className={`opt opt-${kind}${on ? " is-on" : ""}${fill ? " opt-fill" : ""}`}
+                  onClick={() => choose(attr.name, t.slug)}
+                >
+                  {fill ? <i style={{ background: fill }} /> : icon ?? <span>{t.name.replace(/\s*(ct|cts|carats?)\.?$/i, "")}</span>}
+                </button>
+              );
+            });
+            return (
+              <div key={attr.name} className="opt-row" role="radiogroup" aria-label={attr.name}>
+                <span className="pdp-label">{rowLabel(attr.name)}</span>
+                {kind === "text" ? <ScrollRow>{buttons}</ScrollRow> : <div className="opt-list">{buttons}</div>}
               </div>
-            </div>
-          );
-        })}
-
-      <div className="buy-row">
-        <div className="qty">
-          <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
-          <span aria-live="polite">{qty}</span>
-          <button type="button" onClick={() => setQty((q) => Math.min(10, q + 1))} aria-label="Increase quantity">+</button>
+            );
+          })}
         </div>
-        <button type="button" className="btn btn-primary" disabled={!canAdd} onClick={handleAdd}>
-          {!props.inStock ? "Out of stock" : "Add to cart"}
+      )}
+
+      <div className="pdp-buy">
+        <div className="pdp-qty">
+          <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity">
+            −
+          </button>
+          <span aria-live="polite">{qty}</span>
+          <button type="button" onClick={() => setQty((q) => Math.min(10, q + 1))} aria-label="Increase quantity">
+            +
+          </button>
+        </div>
+        <button type="button" className="pdp-add" disabled={!canAdd} onClick={handleAdd}>
+          {!inStock ? "Out of stock" : isVariable && !matched ? "Choose options" : "Add to cart"}
+          {inStock && (isVariable ? matched : true) && <span className="pdp-arrow" aria-hidden="true">→</span>}
         </button>
       </div>
+
+      {sku && <p className="pdp-sku">SKU: {sku}</p>}
+
+      <TrustBadges />
 
       {added && (
         <p className="added" role="status">

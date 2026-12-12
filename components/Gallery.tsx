@@ -25,6 +25,7 @@ export function Gallery({ images, name }: { images: WooImage[]; name: string }) 
   // The chosen variation's image; null shows the full gallery.
   const [variant, setVariant] = useState<WooImage | null>(null);
   const [active, setActive] = useState(0);
+  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   // BuyBox announces the selected variation's image.
@@ -65,8 +66,15 @@ export function Gallery({ images, name }: { images: WooImage[]; name: string }) 
   const current = shown[index];
   const step = (d: number) => setActive((i) => (Math.min(i, shown.length - 1) + d + shown.length) % shown.length);
 
+  // Hover to zoom: the image is magnified around the pointer (mouse only; touch devices keep the plain image).
+  function onMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
+  }
+
   return (
-    <div className="gallery">
+    <div className={`gallery${shown.length > 1 ? " has-thumbs" : ""}`}>
       <div
         className="gallery-main"
         tabIndex={shown.length > 1 ? 0 : undefined}
@@ -75,15 +83,22 @@ export function Gallery({ images, name }: { images: WooImage[]; name: string }) 
           if (e.key === "ArrowRight") step(1);
         }}
       >
-        <Image
-          key={current.src}
-          src={current.src}
-          alt={current.alt || name}
-          width={1000}
-          height={1000}
-          sizes="(max-width: 900px) 100vw, 50vw"
-          priority
-        />
+        <div
+          className={`gallery-zoom${zoom ? " is-zoomed" : ""}`}
+          onPointerMove={onMove}
+          onPointerLeave={() => setZoom(null)}
+          style={zoom ? ({ "--zx": `${zoom.x}%`, "--zy": `${zoom.y}%` } as React.CSSProperties) : undefined}
+        >
+          <Image
+            key={current.src}
+            src={current.src}
+            alt={current.alt || name}
+            width={1400}
+            height={1400}
+            sizes="(max-width: 1000px) 100vw, 60vw"
+            priority
+          />
+        </div>
         {shown.length > 1 && (
           <>
             <button type="button" className="gallery-arrow gallery-prev" onClick={() => step(-1)} aria-label="Previous image">
@@ -92,11 +107,15 @@ export function Gallery({ images, name }: { images: WooImage[]; name: string }) 
             <button type="button" className="gallery-arrow gallery-next" onClick={() => step(1)} aria-label="Next image">
               ›
             </button>
-            <span className="gallery-count">
-              {index + 1} / {shown.length}
-            </span>
           </>
         )}
+        <span className="gallery-zoom-hint" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="11" height="11">
+            <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M11 11l3.5 3.5M5 7h4M7 5v4" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
+          Hover to zoom
+        </span>
       </div>
       {shown.length > 1 && (
         <div className="gallery-thumbs">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProductById } from "@/lib/woo";
+import { extractVariant } from "@/lib/productDetails";
 
 // Small proxy so the browser never talks to WooCommerce directly (no CORS setup needed).
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,5 +15,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     prices: product.prices,
     inStock: product.is_in_stock,
     image: product.images[0] ?? null,
+    variant: extractVariant(product),
   });
 }

@@ -4,8 +4,29 @@ import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/BuyBox";
 import { Gallery } from "@/components/Gallery";
 import { ProductGrid } from "@/components/ProductCard";
-import { categoryPath, decodeEntities, getCategories, getProductBySlug, getProducts, getReviews, productPath } from "@/lib/woo";
+import { WC_BASE, categoryPath, decodeEntities, getCategories, getProductBySlug, getProducts, getReviews, productPath } from "@/lib/woo";
 import { Reviews } from "@/components/Reviews";
+import { DescriptionPanel, ProductTabs, SpecsTable } from "@/components/ProductTabs";
+import { extractDetails } from "@/lib/productDetails";
+import { sans, serif } from "@/lib/fonts";
+
+type Neighbor = { id: number; name: string; slug: string; permalink: string };
+
+// The products just before and after this one in its first category, for the Previous / Next buttons
+// (same order as the category page; wraps around at the ends). Only a few fields are requested to keep it light.
+async function getNeighbors(categorySlug: string | undefined, id: number) {
+  if (!categorySlug) return { prev: null, next: null };
+  try {
+    const url = `${WC_BASE}/wp-json/wc/store/v1/products?category=${encodeURIComponent(categorySlug)}&per_page=100&_fields=id,name,slug,permalink`;
+    const res = await fetch(url, { next: { revalidate: 300 } });
+    const list = res.ok ? ((await res.json()) as Neighbor[]) : [];
+    const i = Array.isArray(list) ? list.findIndex((p) => p.id === id) : -1;
+    if (i < 0 || list.length < 2) return { prev: null, next: null };
+    return { prev: list[(i - 1 + list.length) % list.length], next: list[(i + 1) % list.length] };
+  } catch {
+    return { prev: null, next: null };
+  }
+}
 
 type Props = { params: Promise<{ path: string[] }> };
 
@@ -27,10 +48,11 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(path[path.length - 1]);
   if (!product) notFound();
 
-  const [cats, related, reviews] = await Promise.all([
+  const [cats, related, reviews, neighbors] = await Promise.all([
     getCategories(),
     product.categories[0] ? getProducts({ category: product.categories[0].slug, perPage: 5 }) : Promise.resolve({ products: [] }),
     getReviews(product.id),
+    getNeighbors(product.categories[0]?.slug, product.id),
   ]);
 
   const name = decodeEntities(product.name);
@@ -38,7 +60,13 @@ export default async function ProductPage({ params }: Props) {
   const variationAttributes = product.attributes
     .filter((a) => a.has_variations)
     .map((a) => ({ name: a.name, terms: a.terms.map((t) => ({ name: decodeEntities(t.name), slug: t.slug })) }));
-  const specs = product.attributes.filter((a) => !a.has_variations && a.terms.length);
+  const details = product.description || product.short_description;
+  // Stone / dimension / sizing fields from WordPress (empty ones are never sent).
+  const productDetails = extractDetails(product);
+  // Fixed specs: attributes that are not used for variations.
+  const specs = product.attributes
+    .filter((a) => !a.has_variations && a.terms.length)
+    .map((a) => ({ name: decodeEntities(a.name), value: a.terms.map((t) => decodeEntities(t.name)).join(", ") }));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -65,72 +93,75 @@ export default async function ProductPage({ params }: Props) {
   };
 
   return (
-    <div className="container section">
+    <div className={`pdp-page ${serif.variable} ${sans.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/">Home</Link>
-        {crumbCat && (
-          <>
-            {" / "}
-            <Link href={categoryPath(crumbCat, cats)}>{decodeEntities(crumbCat.name)}</Link>
-          </>
-        )}
-      </nav>
 
-      <div className="product">
-        <Gallery images={product.images} name={name} />
-        <div className="product-info">
-          <h1>{name}</h1>
-          <BuyBox
-            productId={product.id}
-            name={name}
-            sku={product.sku}
-            href={productPath(product)}
-            image={product.images[0]?.thumbnail ?? product.images[0]?.src}
-            type={product.type}
-            prices={product.prices}
-            onSale={product.on_sale}
-            inStock={product.is_in_stock}
-            purchasable={product.is_purchasable}
-            variationAttributes={variationAttributes}
-            variations={product.variations}
-          />
-          <ul className="perks">
-            <li>Free insured shipping on orders over $100</li>
-            <li>30-day returns, no questions asked</li>
-            <li>Lifetime warranty</li>
-          </ul>
+      <div className="pdp">
+        <div className="pdp-media">
+          <Link href={crumbCat ? categoryPath(crumbCat, cats) : "/shop"} className="pdp-back">
+            <span aria-hidden="true">←</span> Back to shop
+          </Link>
+          <Gallery images={product.images} name={name} />
+        </div>
+
+        <div className="pdp-side">
+          {(neighbors.prev || neighbors.next) && (
+            <nav className="pdp-nav" aria-label="More products">
+              {neighbors.prev && (
+                <Link href={productPath(neighbors.prev)} title={decodeEntities(neighbors.prev.name)}>
+                  <span aria-hidden="true">‹</span> Previous
+                </Link>
+              )}
+              {neighbors.next && (
+                <Link href={productPath(neighbors.next)} title={decodeEntities(neighbors.next.name)}>
+                  Next <span aria-hidden="true">›</span>
+                </Link>
+              )}
+            </nav>
+          )}
+          <aside className="pdp-panel">
+            <BuyBox
+              productId={product.id}
+              name={name}
+              sku={product.sku}
+              href={productPath(product)}
+              image={product.images[0]?.thumbnail ?? product.images[0]?.src}
+              type={product.type}
+              prices={product.prices}
+              onSale={product.on_sale}
+              inStock={product.is_in_stock}
+              purchasable={product.is_purchasable}
+              variationAttributes={variationAttributes}
+              variations={product.variations}
+              customizeHref="/custom-design"
+            />
+
+          </aside>
         </div>
       </div>
 
-      <section className="product-details">
-        <h2>Description</h2>
-        <div className="prose" dangerouslySetInnerHTML={{ __html: product.description || product.short_description }} />
-        {specs.length > 0 && (
-          <>
-            <h2>Details</h2>
-            <table className="specs">
-              <tbody>
-                {specs.map((a) => (
-                  <tr key={a.id}>
-                    <th>{decodeEntities(a.name)}</th>
-                    <td>{a.terms.map((t) => decodeEntities(t.name)).join(", ")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
+      <div className="container">
+        <ProductTabs
+          tabs={[
+            ...(details ? [{ id: "description", label: "Description", content: <DescriptionPanel html={details} /> }] : []),
+            ...(variationAttributes.length || specs.length || product.sku || Object.keys(productDetails).length
+              ? [{ id: "specifications", label: "Specifications", content: <SpecsTable sku={product.sku} variantAttributes={variationAttributes} specs={specs} details={productDetails} /> }]
+              : []),
+            {
+              id: "reviews",
+              label: `Reviews (${reviews.length})`,
+              content: <Reviews reviews={reviews} writeUrl={`${product.permalink}#reviews`} />,
+            },
+          ]}
+        />
+
+        {related.products.filter((p) => p.id !== product.id).length > 0 && (
+          <section className="pdp-related">
+            <h2>Related products</h2>
+            <ProductGrid products={related.products.filter((p) => p.id !== product.id).slice(0, 4)} />
+          </section>
         )}
-      </section>
-
-      <Reviews reviews={reviews} writeUrl={`${product.permalink}#reviews`} />
-
-      {related.products.filter((p) => p.id !== product.id).length > 0 && (
-        <section>
-          <h2>You may also like</h2>
-          <ProductGrid products={related.products.filter((p) => p.id !== product.id).slice(0, 4)} />
-        </section>
-      )}
+      </div>
     </div>
   );
 }
