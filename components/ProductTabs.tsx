@@ -72,9 +72,35 @@ export function DescriptionPanel({ html }: { html: string }) {
   return <div className="prose" dangerouslySetInnerHTML={{ __html: variant?.description || html }} />;
 }
 
-// The Specifications table: the variant attributes (the chosen value once picked, otherwise every option),
-// then the fixed specs, then Stone Details / Dimensions / Sizing. It follows the choices made in the buy panel.
-// Empty detail fields are left out, and so is a group whose fields are all empty.
+// Attributes about the stone (shape, carat, clarity...) go in the stone column; the rest (metal...) in the other.
+const STONE_ATTR = /shape|stone|diamond|gem|carat|clarity|cut/i;
+
+type Row = { key: string; label: string; value: string };
+
+function SpecGroup({ title, rows }: { title: string; rows: Row[] }) {
+  if (!rows.length) return null;
+  return (
+    <table className="pdp-spec-table">
+      <tbody>
+        <tr className="pdp-spec-group">
+          <th colSpan={2}>{title}</th>
+        </tr>
+        {rows.map((r) => (
+          <tr key={r.key}>
+            <th>{r.label}</th>
+            <td>{r.value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// The Specifications tab, in two columns on desktop (one under the other on phones):
+//   left  = Stone Details: stone attributes (e.g. Shape) + the stone fields from WordPress
+//   right = Metal Details (SKU + the other attributes), then Dimensions and Sizing.
+// Variant attributes show the chosen value once picked, otherwise every option; it all follows the buy panel.
+// Empty fields are left out, and so is a group whose fields are all empty.
 export function SpecsTable({
   sku,
   variantAttributes,
@@ -89,43 +115,37 @@ export function SpecsTable({
   const selection = useSelection();
   const shownSku = selection.sku || sku;
   const details = selection.variant?.details ?? productDetails;
-  const groups = DETAIL_GROUPS.map((g) => ({ ...g, rows: g.fields.filter(([key]) => details[key]?.trim()) })).filter((g) => g.rows.length);
+
+  const attrRows: Row[] = [
+    ...variantAttributes.map((a) => ({ key: `attr-${a.name}`, label: a.name, value: selection.chosen[a.name] ?? a.terms.map((t) => t.name).join(", ") })),
+    ...specs.map((s) => ({ key: `spec-${s.name}`, label: s.name, value: s.value })),
+  ].filter((r) => r.value.trim());
+
+  const groupRows = (title: string): Row[] =>
+    (DETAIL_GROUPS.find((g) => g.title === title)?.fields ?? [])
+      .filter(([key]) => details[key]?.trim())
+      .map(([key, label]) => ({ key, label, value: details[key] }));
+
+  const stone = [...attrRows.filter((r) => STONE_ATTR.test(r.label)), ...groupRows("Stone Details")];
+  const metal = [...(shownSku ? [{ key: "sku", label: "SKU", value: shownSku }] : []), ...attrRows.filter((r) => !STONE_ATTR.test(r.label))];
+  const dimensions = groupRows("Dimensions");
+  const sizing = groupRows("Sizing");
+  const right = metal.length + dimensions.length + sizing.length > 0;
 
   return (
-    <table className="pdp-spec-table">
-      <tbody>
-        {shownSku && (
-          <tr>
-            <th>SKU</th>
-            <td>{shownSku}</td>
-          </tr>
-        )}
-        {variantAttributes.map((a) => (
-          <tr key={a.name}>
-            <th>{a.name}</th>
-            <td>{selection.chosen[a.name] ?? a.terms.map((t) => t.name).join(", ")}</td>
-          </tr>
-        ))}
-        {specs.map((s) => (
-          <tr key={s.name}>
-            <th>{s.name}</th>
-            <td>{s.value}</td>
-          </tr>
-        ))}
-      </tbody>
-      {groups.map((g) => (
-        <tbody key={g.title}>
-          <tr className="pdp-spec-group">
-            <th colSpan={2}>{g.title}</th>
-          </tr>
-          {g.rows.map(([key, label]) => (
-            <tr key={key}>
-              <th>{label}</th>
-              <td>{details[key]}</td>
-            </tr>
-          ))}
-        </tbody>
-      ))}
-    </table>
+    <div className={`pdp-specs${stone.length && right ? " is-split" : ""}`}>
+      {stone.length > 0 && (
+        <div className="pdp-specs-col">
+          <SpecGroup title="Stone Details" rows={stone} />
+        </div>
+      )}
+      {right && (
+        <div className="pdp-specs-col">
+          <SpecGroup title="Metal Details" rows={metal} />
+          <SpecGroup title="Dimensions" rows={dimensions} />
+          <SpecGroup title="Sizing" rows={sizing} />
+        </div>
+      )}
+    </div>
   );
 }

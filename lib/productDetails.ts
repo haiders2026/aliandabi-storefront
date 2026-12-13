@@ -6,21 +6,25 @@
 
 export type Details = Record<string, string>;
 
-export const DETAIL_GROUPS: { title: string; fields: [key: string, label: string][] }[] = [
+// column "stone" = left column of the Specifications tab, "metal" = right column.
+export const DETAIL_GROUPS: { title: string; column: "stone" | "metal"; fields: [key: string, label: string][] }[] = [
   {
     title: "Stone Details",
+    column: "stone",
     fields: [
-      ["number_of_stones", "Number of Stones"],
       ["diamond_color", "Diamond Color"],
       ["diamond_clarity", "Diamond Clarity"],
       ["main_stone_wt", "Main Stone Wt (ct)"],
       ["main_stone_qty", "Main Stone Qty"],
       ["side_stone_wt", "Side Stone Wt (ct)"],
       ["side_stone_qty", "Side Stone Qty"],
+      ["total_ct_wt", "Total Ct Wt"], // worked out here: main + side stone weight
+      ["number_of_stones", "Total Number of Stones"],
     ],
   },
   {
     title: "Dimensions",
+    column: "metal",
     fields: [
       ["length_mm", "Length (mm)"],
       ["width_mm", "Width (mm)"],
@@ -29,6 +33,7 @@ export const DETAIL_GROUPS: { title: string; fields: [key: string, label: string
   },
   {
     title: "Sizing",
+    column: "metal",
     fields: [
       ["ring_size", "Ring Size"],
       ["bracelet_length", "Bracelet Length"],
@@ -37,6 +42,13 @@ export const DETAIL_GROUPS: { title: string; fields: [key: string, label: string
     ],
   },
 ];
+
+/** Total carat weight = main stone wt + side stone wt (whichever are filled in). Empty when neither is a number. */
+function totalCaratWeight(d: Details): string {
+  const parts = [d.main_stone_wt, d.side_stone_wt].map((v) => Number.parseFloat((v ?? "").replace(",", "."))).filter((n) => Number.isFinite(n));
+  if (!parts.length) return "";
+  return (parts.reduce((a, b) => a + b, 0)).toFixed(2);
+}
 
 type Ext = { details?: unknown; variant_title?: unknown; variant_description?: unknown };
 function ext(product: unknown): Ext | undefined {
@@ -64,5 +76,7 @@ export function extractDetails(product: unknown): Details {
     const text = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
     if (text) out[key] = text;
   }
+  const total = totalCaratWeight(out);
+  if (total) out.total_ct_wt = total;
   return out;
 }
