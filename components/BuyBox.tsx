@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "./CartProvider";
 import { ShapeIcon } from "./ShapeIcon";
+import { METAL_FILLS } from "@/lib/swatches";
 import type { VariantInfo } from "@/lib/productDetails";
 import { TrustBadges } from "./TrustBadges";
 
@@ -12,15 +13,6 @@ type Variation = { id: number; attributes: { name: string; value: string }[] };
 type PriceBlock = { price: string; regular_price: string; sale_price: string; currency_symbol: string; currency_minor_unit: number };
 type VariationImage = { id: number; src: string; thumbnail: string; alt: string };
 type VariationData = { prices?: PriceBlock; image?: VariationImage | null; sku?: string; inStock?: boolean; variant?: VariantInfo };
-
-// Fill colors for metal swatches, matched on the term name or slug.
-const METAL_FILLS: [RegExp, string][] = [
-  [/rose/i, "linear-gradient(135deg, #f6d3c4, #d99a83 55%, #b9735d)"],
-  [/two.?tone/i, "linear-gradient(135deg, #f1f1f1 50%, #d8b25a 50%)"],
-  [/white|platinum|silver/i, "linear-gradient(135deg, #ffffff, #d6d6d6 55%, #a9a9a9)"], // before "gold", so "White Gold" is white
-  [/yellow|gold/i, "linear-gradient(135deg, #f3dc7a, #c9a227 50%, #9c7a12)"],
-  [/black/i, "linear-gradient(135deg, #555, #222)"],
-];
 
 function swatchKind(attrName: string): "metal" | "color" | "shape" | "text" {
   if (/material|metal/i.test(attrName)) return "metal"; // pill with a small metal dot and the full name

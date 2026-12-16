@@ -130,18 +130,39 @@ export type ProductQuery = {
   order?: "asc" | "desc";
   featured?: boolean;
   onSale?: boolean;
+  /** Attribute filters, e.g. [{ taxonomy: "pa_shape", slugs: ["round", "oval"] }] (any of the slugs matches). */
+  attributes?: { taxonomy: string; slugs: string[] }[];
+  /** Price limits in the currency's smallest unit (cents), as the Store API expects. */
+  minPrice?: number;
+  maxPrice?: number;
+  /** e.g. ["instock", "onbackorder"] */
+  stockStatus?: string[];
 };
+
+/** Adds the filter part of a ProductQuery (category, search, attributes, price, stock) to a Store API query. */
+function appendFilters(q: URLSearchParams, opts: ProductQuery) {
+  if (opts.category) q.set("category", opts.category);
+  if (opts.search) q.set("search", opts.search);
+  if (opts.featured) q.set("featured", "true");
+  if (opts.onSale) q.set("on_sale", "true");
+  (opts.attributes ?? []).forEach((a, i) => {
+    q.set(`attributes[${i}][attribute]`, a.taxonomy);
+    q.set(`attributes[${i}][operator]`, "in");
+    for (const slug of a.slugs) q.append(`attributes[${i}][slug][]`, slug);
+  });
+  if (opts.attributes?.length) q.set("attribute_relation", "and");
+  if (opts.minPrice !== undefined) q.set("min_price", String(opts.minPrice));
+  if (opts.maxPrice !== undefined) q.set("max_price", String(opts.maxPrice));
+  for (const s of opts.stockStatus ?? []) q.append("stock_status[]", s);
+}
 
 export async function getProducts(opts: ProductQuery = {}) {
   const q = new URLSearchParams();
   q.set("per_page", String(opts.perPage ?? 24));
   q.set("page", String(opts.page ?? 1));
-  if (opts.category) q.set("category", opts.category);
-  if (opts.search) q.set("search", opts.search);
+  appendFilters(q, opts);
   if (opts.orderby) q.set("orderby", opts.orderby);
   if (opts.order) q.set("order", opts.order);
-  if (opts.featured) q.set("featured", "true");
-  if (opts.onSale) q.set("on_sale", "true");
   const { data, headers } = await getJson<WooProduct[]>(`${STORE}/products?${q}`, [], [TAGS.products]);
   const products = Array.isArray(data) ? data : [];
   return {
@@ -204,4 +225,46 @@ export async function getWpPage(slug: string): Promise<WpPage | null> {
 export async function getReviews(productId: number): Promise<WooReview[]> {
   const { data } = await getJson<WooReview[]>(`${STORE}/products/reviews?product_id=${productId}&per_page=20&orderby=date_gmt&order=desc`, [], [TAGS.reviews(productId)]);
   return Array.isArray(data) ? data : [];
+}
+
+export type WooAttributeInfo = { id: number; name: string; taxonomy: string; count: number };
+export type WooTerm = { id: number; name: string; slug: string; count: number };
+
+/** All global product attributes (Products → Attributes in WordPress). */
+export async function getAttributes(): Promise<WooAttributeInfo[]> {
+  const { data } = await getJson<WooAttributeInfo[]>(`${STORE}/products/attributes`, [], [TAGS.products]);
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getAttributeTerms(attributeId: number): Promise<WooTerm[]> {
+  const { data } = await getJson<WooTerm[]>(
+    `${STORE}/products/attributes/${attributeId}/terms?per_page=100&orderby=menu_order`,
+    [],
+    [TAGS.products],
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export type CollectionData = {
+  price_range: { min_price: string; max_price: string; currency_minor_unit: number; currency_symbol: string } | null;
+  attribute_counts: { term: number; count: number }[] | null;
+  stock_status_counts: { status: string; count: number }[] | null;
+};
+
+/**
+ * Counts for the filter menus: the price range, how many products have each attribute term and each stock status,
+ * all within the current category/search and the other active filters.
+ */
+export async function getCollectionData(opts: ProductQuery, countTaxonomies: string[]): Promise<CollectionData> {
+  const q = new URLSearchParams();
+  appendFilters(q, opts);
+  q.set("calculate_price_range", "true");
+  q.set("calculate_stock_status_counts", "true");
+  countTaxonomies.forEach((t, i) => {
+    q.set(`calculate_attribute_counts[${i}][taxonomy]`, t);
+    q.set(`calculate_attribute_counts[${i}][query_type]`, "or");
+  });
+  const empty: CollectionData = { price_range: null, attribute_counts: null, stock_status_counts: null };
+  const { data } = await getJson<CollectionData>(`${STORE}/products/collection-data?${q}`, empty, [TAGS.products]);
+  return data && typeof data === "object" ? data : empty;
 }

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Listing, parseListingParams } from "@/components/Listing";
+import { Listing } from "@/components/Listing";
 import { categoryPath, decodeEntities, getCategories } from "@/lib/woo";
 
 type Props = {
   params: Promise<{ slug: string[] }>;
-  searchParams: Promise<{ page?: string; sort?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 async function resolve(slugParts: string[]) {
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { page, sort } = parseListingParams(await searchParams);
+  const sp = await searchParams;
   const { cats, cat } = await resolve(slug);
   if (!cat) notFound();
 
@@ -49,7 +49,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           ))}
         </nav>
       )}
-      <Listing basePath={path} page={page} sort={sort} category={cat.slug} />
+      <Listing basePath={path} searchParams={sp} category={cat.slug} />
     </div>
   );
 }
