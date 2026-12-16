@@ -59,7 +59,6 @@ export type BuyBoxProps = {
   purchasable: boolean;
   variationAttributes: Attr[]; // only attributes that drive variations
   variations: Variation[];
-  customizeHref?: string;
 };
 
 function money(value: string, p: PriceBlock) {
@@ -215,11 +214,6 @@ export function BuyBox(props: BuyBoxProps) {
     <div className="buybox">
       <div className="pdp-head">
         <h1 className="pdp-title">{variationData?.variant?.title || props.name}</h1>
-        {props.customizeHref && (
-          <Link href={props.customizeHref} className="pdp-customize">
-            Customize
-          </Link>
-        )}
       </div>
 
       <p className="pdp-price">

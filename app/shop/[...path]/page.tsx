@@ -133,7 +133,6 @@ export default async function ProductPage({ params }: Props) {
               purchasable={product.is_purchasable}
               variationAttributes={variationAttributes}
               variations={product.variations}
-              customizeHref="/custom-design"
             />
 
           </aside>
