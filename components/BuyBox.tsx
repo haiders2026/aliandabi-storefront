@@ -101,7 +101,17 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 export function BuyBox(props: BuyBoxProps) {
   const { add } = useCart();
   const [qty, setQty] = useState(1);
-  const [selected, setSelected] = useState<Record<string, string>>({});
+  // Yellow gold is picked by default on the Material/Metal row when the product offers it.
+  const [selected, setSelected] = useState<Record<string, string>>(() => {
+    const start: Record<string, string> = {};
+    if (props.type !== "variable") return start;
+    for (const a of props.variationAttributes) {
+      if (swatchKind(a.name) !== "metal") continue;
+      const yellow = a.terms.find((t) => /yellow/i.test(t.name) || /yellow/i.test(t.slug));
+      if (yellow && props.variations.some((v) => fits(v, { [a.name]: yellow.slug }))) start[a.name] = yellow.slug;
+    }
+    return start;
+  });
   const [variationData, setVariationData] = useState<VariationData | null>(null);
   const [added, setAdded] = useState(false);
 

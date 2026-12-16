@@ -146,6 +146,7 @@ p { margin: 0 0 1em; }
   --pdp-line: #d9dce3;
     --pdp-top: 116px; /* distance from the top of the window while the panel sticks; about the header height */
   --serif: var(--pdp-serif), "Marcellus", Georgia, serif;
+  --display: var(--pdp-display), "Cormorant Garamond", Georgia, serif; /* product title */
   --sans: var(--pdp-sans), "Poppins", var(--font-roboto), Arial, sans-serif;
 }
 .pdp { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 32px; /* gallery 55% / buy panel 45% on desktop */ align-items: start; padding: 16px 16px 48px 12px; }
@@ -191,7 +192,7 @@ p { margin: 0 0 1em; }
 .pdp-nav a:hover { background: var(--pdp-accent); border-color: var(--pdp-accent); color: #fff; }
 .pdp-panel { max-height: calc(100vh - var(--pdp-top) - 90px); overflow-y: auto; border: 1px solid var(--pdp-line); padding: 22px 22px 8px; font-family: var(--sans); scrollbar-width: thin; }
 .pdp-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
-.pdp-title { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; line-height: 1.2; letter-spacing: 0; margin: 0; color: var(--ink); }
+.pdp-title { font-family: var(--display); font-weight: 500; font-size: 1.85rem; line-height: 1.15; letter-spacing: .005em; font-variant-numeric: lining-nums; margin: 0; color: var(--ink); }
 .pdp-price { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 8px; }
 .pdp-price b { font-size: 1.05rem; font-weight: 600; }
 .pdp-price del { color: var(--muted); font-size: .95rem; }
@@ -277,7 +278,7 @@ p { margin: 0 0 1em; }
   .gallery-thumbs-list { position: static; flex-direction: row; overflow-x: auto; }
   .gallery-thumbs button { width: 60px; }
   .pdp-panel { padding: 18px 16px 6px; }
-  .pdp-title { font-size: 1.3rem; }
+  .pdp-title { font-size: 1.55rem; }
 }
 
 /* Cart */

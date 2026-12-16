@@ -8,7 +8,7 @@ import { WC_BASE, categoryPath, decodeEntities, getCategories, getProductBySlug,
 import { Reviews } from "@/components/Reviews";
 import { DescriptionPanel, ProductTabs, SpecsTable } from "@/components/ProductTabs";
 import { extractDetails } from "@/lib/productDetails";
-import { sans, serif } from "@/lib/fonts";
+import { display, sans, serif } from "@/lib/fonts";
 
 type Neighbor = { id: number; name: string; slug: string; permalink: string };
 
@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: Props) {
   };
 
   return (
-    <div className={`pdp-page ${serif.variable} ${sans.variable}`}>
+    <div className={`pdp-page ${serif.variable} ${sans.variable} ${display.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <div className="pdp">
