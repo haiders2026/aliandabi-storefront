@@ -43,7 +43,7 @@ export function WeeklySpotlight({ spotlight }: { spotlight: Spotlight }) {
           <p className="eyebrow">Limited Time Special</p>
           <h2>The Weekly Spotlight</h2>
           <p>Every week, we feature a masterfully crafted piece at an exclusive tier.</p>
-          <h3>{name}</h3>
+          <h3 className="spotlight-name">{name}</h3>
           {description && <p>{description}</p>}
           <p className="price price-large">
             {onSale ? (

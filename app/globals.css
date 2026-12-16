@@ -583,6 +583,7 @@ p { margin: 0 0 1em; }
 .spotlight .btn-primary { background: var(--green); border-color: var(--green); }
 .spotlight .btn-primary:hover { background: var(--ink); border-color: var(--ink); }
 .spotlight .price-large { margin-bottom: 18px; }
+.spotlight .spotlight-name { font-family: var(--font-roboto), Roboto, Arial, sans-serif; font-weight: 500; font-size: 1.2rem; line-height: 1.35; font-variant-numeric: lining-nums; letter-spacing: 0; }
 .countdown { margin: 0 0 24px; }
 .countdown-label { margin: 0 0 8px; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .countdown ol { list-style: none; display: flex; gap: 10px; margin: 0; padding: 0; }
