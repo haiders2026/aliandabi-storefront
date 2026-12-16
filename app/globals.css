@@ -242,9 +242,15 @@ p { margin: 0 0 1em; }
   .fb-chip { flex: none; }
   .fb-chips .fb-link { flex: none; }
 }
-.chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 28px; }
-.chips a { border: 1px solid var(--line); padding: 7px 16px; font-size: .85rem; border-radius: 99px; }
-.chips a:hover { border-color: var(--accent); }
+/* Subcategory buttons: same shape as the filter buttons, all the same width, wrapping onto more rows when needed */
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 32px; }
+.chips a { flex: 0 0 236px; } /* every button the same width; a short last row stays centred */
+.chips a {
+  display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px 14px; text-align: center; line-height: 1.25;
+  border: 1px solid #cfcac0; border-radius: 6px; background: #fff; color: var(--ink); font-size: .9rem; transition: border-color .15s, background .15s, color .15s;
+}
+.chips a:hover { border-color: var(--green); background: #f2f6f4; color: var(--green); }
+@media (max-width: 640px) { .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .chips a { font-size: .85rem; } }
 .pagination { display: flex; justify-content: center; gap: 24px; margin-top: 40px; align-items: center; font-size: .9rem; }
 
 /* Product page */
