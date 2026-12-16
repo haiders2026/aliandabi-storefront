@@ -68,7 +68,7 @@ export default async function Home() {
   const latest = featured.products.length >= 4 ? featured : await getProducts({ perPage: 8, orderby: "date", order: "desc" });
 
   return (
-    <>
+    <div className="home">
       <section className="hero">
         <picture className="hero-bg">
           <source media="(max-width: 700px)" srcSet={`${UP}/AnA-BannerMobile2.png`} />
@@ -250,6 +250,6 @@ export default async function Home() {
           <p className="muted">We respect your privacy. Unsubscribe at any time.</p>
         </div>
       </section>
-    </>
+    </div>
   );
 }
