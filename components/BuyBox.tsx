@@ -208,7 +208,8 @@ export function BuyBox(props: BuyBoxProps) {
   const chosenMetal = metalAttr?.terms.find((t) => t.slug === selected[metalAttr.name])?.name;
 
   const activePrices = variationData?.prices ?? props.prices;
-  const sale = Boolean(activePrices.sale_price && activePrices.sale_price !== activePrices.regular_price);
+  // On sale whenever the regular price is higher than the price being charged.
+  const sale = Number(activePrices.regular_price) > Number(activePrices.price);
   const inStock = variationData?.inStock ?? props.inStock;
   const sku = variationData?.sku || props.sku;
   const canAdd = inStock && props.purchasable && (!isVariable || Boolean(matched));
@@ -243,7 +244,7 @@ export function BuyBox(props: BuyBoxProps) {
 
       <p className="pdp-price">
         {fromPrice && <span className="pdp-from">From</span>}
-        <b>{money(activePrices.price, activePrices)}</b>
+        <b className={sale ? "is-sale" : undefined}>{money(activePrices.price, activePrices)}</b>
         {sale && <del>{money(activePrices.regular_price, activePrices)}</del>}
         {(sale || props.onSale) && (
           <span className="pdp-badge">
