@@ -9,6 +9,8 @@
  *          WP_FORM_SECRET environment variable in Vercel:
  *              define( 'AA_HEADLESS_SECRET', 'a-long-random-string' );
  * Endpoint: POST /wp-json/aa/v1/custom-design (multipart form, header X-AA-Secret).
+ * Emails:  each request emails the shop (AA_DR_NOTIFY_EMAIL if defined, else the WordPress admin email)
+ *          with the photo attached, and sends the customer a confirmation, through wp_mail().
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -81,9 +83,10 @@ function aa_dr_create( WP_REST_Request $req ) {
 	};
 	$name    = $get( 'name', 120 );
 	$email   = sanitize_email( (string) $req->get_param( 'email' ) );
+	$phone   = $get( 'phone', 60 );
 	$details = mb_substr( sanitize_textarea_field( (string) $req->get_param( 'details' ) ), 0, 5000 );
-	if ( '' === $name || ! is_email( $email ) || '' === $details ) {
-		return new WP_Error( 'aa_dr_invalid', 'Missing name, email or details.', array( 'status' => 400 ) );
+	if ( '' === $name || ! is_email( $email ) || '' === $phone || '' === $details ) {
+		return new WP_Error( 'aa_dr_invalid', 'Missing name, email, phone or details.', array( 'status' => 400 ) );
 	}
 	$type = $get( 'type', 60 );
 
@@ -127,13 +130,56 @@ function aa_dr_create( WP_REST_Request $req ) {
 		}
 	}
 
+	$edit_url = admin_url( 'post.php?post=' . $post_id . '&action=edit' );
+	$mailed   = aa_dr_send_emails( $post_id, $name, $email, $details, $edit_url );
+
 	return rest_ensure_response(
 		array(
 			'ok'       => true,
 			'id'       => $post_id,
-			'edit_url' => admin_url( 'post.php?post=' . $post_id . '&action=edit' ),
+			'edit_url' => $edit_url,
+			'mailed'   => $mailed,
 		)
 	);
+}
+
+/** Emails the shop (with the photo) and the customer. Returns whether the shop email went out. */
+function aa_dr_send_emails( $post_id, $name, $email, $details, $edit_url ) {
+	$shop_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+	$notify    = defined( 'AA_DR_NOTIFY_EMAIL' ) && AA_DR_NOTIFY_EMAIL ? AA_DR_NOTIFY_EMAIL : get_option( 'admin_email' );
+
+	$lines = array();
+	$lines[] = 'Name: ' . $name;
+	foreach ( aa_dr_fields() as $key => $label ) {
+		$val     = get_post_meta( $post_id, 'aa_dr_' . $key, true );
+		$lines[] = $label . ': ' . ( '' !== $val ? $val : '-' );
+	}
+	$summary = implode( "\n", $lines ) . "\n\n" . $details;
+
+	$files = array();
+	$att   = (int) get_post_meta( $post_id, 'aa_dr_image', true );
+	if ( $att && get_attached_file( $att ) ) {
+		$files[] = get_attached_file( $att );
+	}
+
+	$type    = get_post_meta( $post_id, 'aa_dr_type', true );
+	$to_shop = wp_mail(
+		$notify,
+		sprintf( 'New custom design request: %s from %s', $type ? $type : 'piece', $name ),
+		$summary . "\n\nView in WP admin: " . $edit_url,
+		array( 'Reply-To: ' . $name . ' <' . $email . '>' ),
+		$files
+	);
+
+	wp_mail(
+		$email,
+		sprintf( 'We received your custom design request – %s', $shop_name ),
+		"Hi {$name},\n\nThank you for your custom design request. We will get back to you soon for more details.\n\n" .
+		"Here is what you sent us:\n\n" . $summary . "\n\n" . $shop_name,
+		array( 'Reply-To: ' . $notify )
+	);
+
+	return (bool) $to_shop;
 }
 
 /* ---------- Admin screens ---------- */

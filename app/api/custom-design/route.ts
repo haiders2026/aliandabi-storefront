@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 
-// Receives the Custom Design form (components/CustomDesignForm.tsx), saves it in WordPress
-// (Design Requests in WP admin, via wordpress/aa-design-requests.php) and emails it through Resend
-// with the inspiration photo attached.
+// Receives the Custom Design form (components/CustomDesignForm.tsx) and saves it in WordPress
+// (Design Requests in WP admin, via wordpress/aa-design-requests.php), which also emails the shop and the customer.
+// Only if WordPress can't be reached, the request is emailed to the shop through Resend instead.
 // Vercel environment variables: WC_BASE_URL, WP_FORM_SECRET (same value as AA_HEADLESS_SECRET in wp-config.php),
 // RESEND_API_KEY, CONTACT_FROM_EMAIL, and CONTACT_TO_EMAIL (or CUSTOM_DESIGN_TO_EMAIL for a different inbox).
 
 const MAX_FILE = 4 * 1024 * 1024; // Vercel caps the whole request at 4.5 MB; the form shrinks bigger photos
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
-const SUCCESS = "Thank you! We've received your request and will be in touch within 1–2 business days.";
+const SUCCESS = "Thank you! We will get back to you soon for more details.";
 
 function fail(message: string, status = 400) {
   return NextResponse.json({ ok: false, message }, { status });
@@ -33,6 +33,7 @@ export async function POST(req: Request) {
   const details = str("aa_cd_details", 5000);
   if (!name) return fail("Please enter your name.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Please enter a valid email.");
+  if (!phone) return fail("Please enter your phone number.");
   if (!details) return fail("Tell us a little about what you're picturing.");
 
   const attachments: { filename: string; content: string }[] = [];
@@ -48,13 +49,17 @@ export async function POST(req: Request) {
   // 1. Save in WordPress (Design Requests).
   const saved = await saveToWordPress({ name, email, phone, type, metal, budget, details }, photo);
 
-  // 2. Email the team.
+  // WordPress sends both emails itself.
+  if (saved.ok) {
+    if (!saved.mailed) console.error("custom-design: saved in WordPress but wp_mail failed");
+    return NextResponse.json({ ok: true, message: SUCCESS });
+  }
+
+  // 2. Fallback: email the team through Resend so the request isn't lost.
   const key = process.env.RESEND_API_KEY;
   const to = process.env.CUSTOM_DESIGN_TO_EMAIL || process.env.CONTACT_TO_EMAIL;
   const from = process.env.CONTACT_FROM_EMAIL;
-  if (!key || !to || !from) {
-    return saved.ok ? NextResponse.json({ ok: true, message: SUCCESS }) : fail("Something went wrong. Please try again.", 500);
-  }
+  if (!key || !to || !from) return fail("Something went wrong. Please try again.", 500);
 
   const text = [
     `Name: ${name}`,
@@ -64,7 +69,7 @@ export async function POST(req: Request) {
     `Metal: ${metal || "Not sure yet"}`,
     `Budget: ${budget || "Prefer not to say"}`,
     `Photo: ${attachments.length ? "attached" : "none"}`,
-    saved.ok ? `Saved in WP admin: ${saved.editUrl}` : `WARNING: not saved in WP admin (${saved.error}). Keep this email.`,
+    `WARNING: not saved in WP admin (${saved.error}). Keep this email.`,
     "",
     details,
   ].join("\n");
@@ -81,14 +86,15 @@ export async function POST(req: Request) {
       attachments,
     }),
   });
-  // The visitor sees success if the request landed in at least one place.
-  if (!res.ok && !saved.ok) return fail("Something went wrong. Please try again.", 502);
-  if (!res.ok) console.error("custom-design: email failed", res.status, await res.text().catch(() => ""));
+  if (!res.ok) {
+    console.error("custom-design: fallback email failed", res.status, await res.text().catch(() => ""));
+    return fail("Something went wrong. Please try again.", 502);
+  }
   return NextResponse.json({ ok: true, message: SUCCESS });
 }
 
 type Fields = Record<"name" | "email" | "phone" | "type" | "metal" | "budget" | "details", string>;
-type Saved = { ok: true; editUrl: string } | { ok: false; error: string };
+type Saved = { ok: true; editUrl: string; mailed: boolean } | { ok: false; error: string };
 
 async function saveToWordPress(fields: Fields, photo: { file: File; filename: string } | null): Promise<Saved> {
   const base = process.env.WC_BASE_URL;
@@ -109,7 +115,7 @@ async function saveToWordPress(fields: Fields, photo: { file: File; filename: st
       console.error("custom-design: WordPress save failed", res.status, json);
       return { ok: false, error: `WordPress answered ${res.status}` };
     }
-    return { ok: true, editUrl: String(json.edit_url ?? "") };
+    return { ok: true, editUrl: String(json.edit_url ?? ""), mailed: json.mailed !== false };
   } catch (err) {
     console.error("custom-design: WordPress unreachable", err);
     return { ok: false, error: "WordPress unreachable" };

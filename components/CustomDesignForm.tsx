@@ -16,7 +16,7 @@ const ACCEPT = ["image/png", "image/jpeg", "image/webp"];
 const MAX_PICK = 8 * 1024 * 1024; // what visitors may choose (same as the original form)
 const MAX_SEND = 3.5 * 1024 * 1024; // Vercel caps a request at 4.5 MB, so bigger photos are shrunk first
 
-type Errors = { name?: string; email?: string; details?: string };
+type Errors = { name?: string; email?: string; phone?: string; details?: string };
 type Notice = { text: string; error: boolean } | null;
 
 // Shrinks a large photo to a JPEG under MAX_SEND, so it fits through Vercel.
@@ -41,6 +41,7 @@ function Form() {
   const [notice, setNotice] = useState<Notice>(null);
   const [sending, setSending] = useState(false);
   const [fileName, setFileName] = useState("No file chosen");
+  const [done, setDone] = useState("");
 
   function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -64,6 +65,7 @@ function Form() {
     const next: Errors = {};
     if (!get("aa_cd_name")) next.name = "Please enter your name.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(get("aa_cd_email"))) next.email = "Please enter a valid email.";
+    if (get("aa_cd_phone").replace(/\D/g, "").length < 7) next.phone = "Please enter your phone number.";
     if (!get("aa_cd_details")) next.details = "Tell us a little about what you're picturing.";
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -81,15 +83,23 @@ function Form() {
       const res = await fetch("/api/custom-design", { method: "POST", body: data });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) throw new Error(json.message || "");
-      form.reset();
-      setFileName("No file chosen");
-      setNotice({ text: json.message, error: false });
+      setDone(json.message || "Thank you! We will get back to you soon for more details.");
+      requestAnimationFrame(() => document.getElementById("aa-cd-mount")?.scrollIntoView({ behavior: "smooth", block: "center" }));
     } catch (err) {
       const msg = err instanceof Error && err.message ? err.message : "Something went wrong. Please try again.";
       setNotice({ text: msg, error: true });
     } finally {
       setSending(false);
     }
+  }
+
+  if (done) {
+    return (
+      <div className="aa-cd__thanks" role="status" style={{ textAlign: "center", padding: "48px 0" }}>
+        <p className="aa-cd__title">Thank you!</p>
+        <p className="aa-cd__intro">{done.replace(/^Thank you!\s*/, "")}</p>
+      </div>
+    );
   }
 
   return (
@@ -115,10 +125,9 @@ function Form() {
 
       <div className="aa-cd__row--pair">
         <div className="aa-cd__row">
-          <label htmlFor="aa_cd_phone">
-            Phone <span className="aa-cd__optional">(optional)</span>
-          </label>
-          <input type="tel" id="aa_cd_phone" name="aa_cd_phone" autoComplete="tel" />
+          <label htmlFor="aa_cd_phone">Phone</label>
+          <input type="tel" id="aa_cd_phone" name="aa_cd_phone" required autoComplete="tel" />
+          <div className="aa-cd__field-error">{errors.phone}</div>
         </div>
         <div className="aa-cd__row">
           <label htmlFor="aa_cd_type">Piece type</label>
