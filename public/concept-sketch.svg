@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none" stroke="#0b3d2e" stroke-linecap="round" stroke-linejoin="round">
+  <!-- drafting grid -->
+  <g stroke-width="0.6" opacity="0.35">
+    <path d="M0 50H800M0 100H800M0 150H800M0 200H800M0 250H800M0 300H800M0 350H800M0 400H800M0 450H800M0 500H800M0 550H800"/>
+    <path d="M50 0V600M100 0V600M150 0V600M200 0V600M250 0V600M300 0V600M350 0V600M400 0V600M450 0V600M500 0V600M550 0V600M600 0V600M650 0V600M700 0V600M750 0V600"/>
+  </g>
+  <!-- construction lines -->
+  <g stroke-width="1" stroke-dasharray="6 6" opacity="0.6">
+    <path d="M400 40V580"/><path d="M120 360H680"/>
+    <circle cx="400" cy="360" r="170"/>
+  </g>
+  <!-- ring band (perspective) -->
+  <g stroke-width="2.4">
+    <ellipse cx="400" cy="380" rx="190" ry="150"/>
+    <ellipse cx="400" cy="380" rx="160" ry="124"/>
+    <path d="M210 380c0 20 4 30 12 40M590 380c0 20-4 30-12 40"/>
+  </g>
+  <!-- solitaire head with prongs -->
+  <g stroke-width="2.4">
+    <path d="M340 236l30-36h60l30 36-60 62z"/>
+    <path d="M340 236h120M370 200l-12 36 42 62 42-62-12-36M400 200v36"/>
+    <path d="M352 232l-8 24M448 232l8 24M372 286l-6 14M428 286l6 14"/>
+    <path d="M360 256c10 10 70 10 80 0"/>
+  </g>
+  <!-- dimension marks -->
+  <g stroke-width="1.4">
+    <path d="M330 170H470M330 162v16M470 162v16"/>
+    <path d="M620 230V530M612 230h16M612 530h16"/>
+    <path d="M210 548H590M210 540v16M590 540v16"/>
+  </g>
+  <g fill="#0b3d2e" stroke="none" font-family="Georgia, serif" font-size="18" font-style="italic">
+    <text x="372" y="160">6.5 mm</text>
+    <text x="634" y="386">17.3</text>
+    <text x="376" y="578">Ø 19.0</text>
+    <text x="70" y="96" font-size="22">Solitaire · study 03</text>
+    <text x="560" y="96">14K · 1.50 ct</text>
+  </g>
+  <!-- side profile sketch -->
+  <g stroke-width="1.8" opacity="0.8">
+    <path d="M90 470c0-40 30-70 70-70s70 30 70 70"/>
+    <path d="M104 470c0-32 24-56 56-56s56 24 56 56"/>
+    <path d="M140 404l20-30 20 30"/>
+  </g>
+</svg>

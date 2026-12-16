@@ -121,9 +121,9 @@ export default async function Home() {
         </p>
       </section>
 
-      <section className="band">
+      <section className="band concept">
         <div className="container split">
-          <div>
+          <div className="concept-copy">
             <p className="eyebrow">The Aliandabi Atelier</p>
             <h2>From Concept to Creation</h2>
             <p>
