@@ -51,7 +51,7 @@ export async function Listing({
   const sort = SORTS[state.sort];
 
   const [{ products, totalPages, total }, collection, stockCollection, termLists] = await Promise.all([
-    getProducts({ ...query, page: state.page, perPage: 24, orderby: sort.orderby, order: sort.order }),
+    getProducts({ ...query, page: state.page, perPage: 60, orderby: sort.orderby, order: sort.order }),
     getCollectionData(
       query,
       configured.map((c) => c.taxonomy),
