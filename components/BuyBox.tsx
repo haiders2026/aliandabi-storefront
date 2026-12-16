@@ -29,6 +29,17 @@ function swatchKind(attrName: string): "metal" | "color" | "shape" | "text" {
   return "text";
 }
 
+// Product names end in a metal ("... Ring in 14K White Gold"). Swap the last metal in the name
+// for the chosen Material term, so the title follows the selection even without a variant title.
+const METAL_IN_NAME = /\b(?:\d{1,2}\s?K\s+)?(?:(?:white|yellow|rose|two[-\s]?tone)\s+)?gold\b|\bplatinum\b|\b(?:sterling\s+)?silver\b/gi;
+function nameWithMetal(name: string, metal?: string) {
+  if (!metal) return name;
+  const hits = [...name.matchAll(METAL_IN_NAME)];
+  const last = hits[hits.length - 1];
+  if (!last || last.index === undefined) return name;
+  return name.slice(0, last.index) + metal + name.slice(last.index + last[0].length);
+}
+
 // Short row labels: "Total Gem Weight (cts)" reads as "Carat", like the reference design.
 function rowLabel(attrName: string) {
   if (/carat|cts|gem.?weight/i.test(attrName)) return "Carat";
@@ -193,6 +204,9 @@ export function BuyBox(props: BuyBoxProps) {
     return props.variations.some((v) => fits(v, others));
   }
 
+  const metalAttr = props.variationAttributes.find((a) => swatchKind(a.name) === "metal" && selected[a.name]);
+  const chosenMetal = metalAttr?.terms.find((t) => t.slug === selected[metalAttr.name])?.name;
+
   const activePrices = variationData?.prices ?? props.prices;
   const sale = Boolean(activePrices.sale_price && activePrices.sale_price !== activePrices.regular_price);
   const inStock = variationData?.inStock ?? props.inStock;
@@ -224,7 +238,7 @@ export function BuyBox(props: BuyBoxProps) {
   return (
     <div className="buybox">
       <div className="pdp-head">
-        <h1 className="pdp-title">{variationData?.variant?.title || props.name}</h1>
+        <h1 className="pdp-title">{variationData?.variant?.title || nameWithMetal(props.name, chosenMetal)}</h1>
       </div>
 
       <p className="pdp-price">
