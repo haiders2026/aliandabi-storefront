@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
-import { categoryPath, decodeEntities, getCategories, getProducts, WC_PUBLIC_BASE } from "@/lib/woo";
+import { WeeklySpotlight } from "@/components/WeeklySpotlight";
+import { categoryPath, decodeEntities, getCategories, getProducts, getSpotlight, WC_PUBLIC_BASE } from "@/lib/woo";
 
 export const revalidate = 300;
 
@@ -21,15 +22,6 @@ const JOURNEY = [
   ["Lost-Wax Casting", "A physical 1:1 mold is grown to hold the molten precious metal."],
   ["Master Stone Setting", "Gems are microscopically aligned and hand-secured into the metal prongs."],
   ["Final Mirror Polish", "The piece undergoes a multi-stage lapidary polish for maximum light reflection."],
-];
-
-const SPOTLIGHT_FEATURES = [
-  "Handcrafted Custom Designs",
-  "Complimentary Insured Shipping",
-  "IGI or GIA Certified Conflict-Free Diamonds",
-  "Aliandabi Lifetime Warranty",
-  "Ethically Sourced Precious Metals",
-  "Personalized 1-on-1 Consultations",
 ];
 
 // Customer quotes: only the opening sentence of each is included here; paste the full text from WordPress to extend.
@@ -64,7 +56,11 @@ const TRUST = [
 const MARQUEE = [...WHY, ...TRUST];
 
 export default async function Home() {
-  const [cats, featured] = await Promise.all([getCategories(), getProducts({ perPage: 8, featured: true })]);
+  const [cats, featured, spotlight] = await Promise.all([
+    getCategories(),
+    getProducts({ perPage: 8, featured: true }),
+    getSpotlight(),
+  ]);
   const latest = featured.products.length >= 4 ? featured : await getProducts({ perPage: 8, orderby: "date", order: "desc" });
 
   return (
@@ -146,37 +142,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="band">
-        <div className="container split">
-          <div className="spotlight-img">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${UP}/E3401R_1.jpg`} alt="Black and White Diamond Earrings" loading="lazy" />
-          </div>
-          <div>
-            <p className="eyebrow">Limited Time Special</p>
-            <h2>The Weekly Spotlight</h2>
-            <p>Every week, we feature a masterfully crafted piece at an exclusive tier.</p>
-            <h3>Black and White Diamond Halo Dangle Earrings</h3>
-            <p>
-              A 1.25 ct cushion-cut black diamond within a 0.50 ct halo of round accents, 3.00 ctw total, in 14K rose gold.
-            </p>
-            <p className="price price-large">
-              <ins>$549.00</ins> <del>$2,100.00</del>
-            </p>
-            <Link
-              href="/shop/all_jewelry/earrings/3-cttw-black-and-white-diamond-halo-dangle-earrings-for-women-in-14k-rose-gold"
-              className="btn btn-primary"
-            >
-              View Now
-            </Link>
-            <ul className="ticks">
-              {SPOTLIGHT_FEATURES.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+      {spotlight && <WeeklySpotlight spotlight={spotlight} />}
 
       <section className="container section">
         <header className="section-head">

@@ -268,3 +268,28 @@ export async function getCollectionData(opts: ProductQuery, countTaxonomies: str
   const { data } = await getJson<CollectionData>(`${STORE}/products/collection-data?${q}`, empty, [TAGS.products]);
   return data && typeof data === "object" ? data : empty;
 }
+
+export type Spotlight = {
+  product: WooProduct;
+  /** The variation on sale, when the sale is set on a variation of a variable product. */
+  variation: WooProduct | null;
+  saleTo: string; // ISO date-time with the store's offset
+  saleToTs: number; // Unix seconds
+};
+
+/**
+ * Home page "Weekly Spotlight": the product with a scheduled sale, chosen by the WordPress snippet
+ * wordpress/aa-weekly-spotlight.php (tag "weekly-spotlight" first, then the sale that ends soonest).
+ * Null when nothing qualifies (or the snippet is not installed), and the section is hidden.
+ */
+export async function getSpotlight(): Promise<Spotlight | null> {
+  type Pick = { product_id?: number; variation_id?: number; sale_to?: string; sale_to_ts?: number };
+  const { data } = await getJson<Pick | null>(`${WC_BASE}/wp-json/aliandabi/v1/spotlight`, null, [TAGS.products]);
+  if (!data?.product_id || !data.sale_to_ts || data.sale_to_ts * 1000 <= Date.now()) return null;
+  const [product, variation] = await Promise.all([
+    getProductById(data.product_id),
+    data.variation_id ? getProductById(data.variation_id) : Promise.resolve(null),
+  ]);
+  if (!product) return null;
+  return { product, variation, saleTo: data.sale_to ?? "", saleToTs: data.sale_to_ts };
+}

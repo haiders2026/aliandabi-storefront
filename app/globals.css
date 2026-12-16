@@ -575,3 +575,20 @@ p { margin: 0 0 1em; }
 .concept .btn-primary { background: var(--green); border-color: var(--green); }
 .concept .btn-primary:hover { background: var(--ink); border-color: var(--ink); }
 .concept .journey li { border-left-color: var(--green); }
+
+/* Home "Weekly Spotlight": white background, green button and ticks, live countdown to the sale end */
+.spotlight { background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.spotlight .spotlight-img { display: block; background: #fff; }
+.spotlight .eyebrow, .spotlight .ticks li::before { color: var(--green); }
+.spotlight .btn-primary { background: var(--green); border-color: var(--green); }
+.spotlight .btn-primary:hover { background: var(--ink); border-color: var(--ink); }
+.spotlight .price-large { margin-bottom: 18px; }
+.countdown { margin: 0 0 24px; }
+.countdown-label { margin: 0 0 8px; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.countdown ol { list-style: none; display: flex; gap: 10px; margin: 0; padding: 0; }
+.countdown li { width: 80px; padding: 10px 6px 8px; border: 1px solid var(--line); border-radius: 6px; text-align: center; background: #fff; }
+.countdown b { display: block; font-family: var(--font-display); font-size: 1.9rem; font-weight: 500; line-height: 1; color: var(--green); font-variant-numeric: lining-nums tabular-nums; }
+.countdown li span { display: block; margin-top: 6px; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.countdown-end { margin: 8px 0 0; font-size: .8rem; color: var(--muted); }
+.countdown-ended { margin: 0 0 24px; color: var(--sale); font-weight: 500; }
+@media (max-width: 480px) { .countdown ol { gap: 6px; } .countdown li { width: auto; flex: 1; } .countdown b { font-size: 1.5rem; } }
