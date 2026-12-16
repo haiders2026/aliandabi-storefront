@@ -293,3 +293,17 @@ export async function getSpotlight(): Promise<Spotlight | null> {
   if (!product) return null;
   return { product, variation, saleTo: data.sale_to ?? "", saleToTs: data.sale_to_ts };
 }
+
+export type VariationSummary = { id: number; parent: number; images: WooImage[]; prices: Money; is_in_stock: boolean };
+
+/**
+ * The variations of several products in one request (Store API type=variation with parent[]),
+ * so product cards can switch picture and price as soon as a metal is clicked.
+ */
+export async function getVariationsByParents(parentIds: number[]): Promise<VariationSummary[]> {
+  if (!parentIds.length) return [];
+  const q = new URLSearchParams({ type: "variation", per_page: "100", _fields: "id,parent,images,prices,is_in_stock" });
+  parentIds.forEach((id, i) => q.set(`parent[${i}]`, String(id)));
+  const { data } = await getJson<VariationSummary[]>(`${STORE}/products?${q}`, [], [TAGS.products]);
+  return Array.isArray(data) ? data : [];
+}

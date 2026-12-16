@@ -616,3 +616,4 @@ p { margin: 0 0 1em; }
 .container.plp { max-width: none; padding-left: clamp(16px, 4vw, 64px); padding-right: clamp(16px, 4vw, 64px); }
 @media (min-width: 1500px) { .plp .grid { grid-template-columns: repeat(5, 1fr); } }
 @media (min-width: 2100px) { .plp .grid { grid-template-columns: repeat(6, 1fr); } }
+.card-media.is-loading img { opacity: .55; transition: opacity .2s; }

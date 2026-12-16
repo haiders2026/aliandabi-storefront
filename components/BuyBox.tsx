@@ -132,6 +132,14 @@ export function BuyBox(props: BuyBoxProps) {
     return p;
   }
 
+  // Products with a few variations (usually one per metal): load them all up front, so picking a metal
+  // switches the gallery picture at once instead of after a round trip to WooCommerce.
+  useEffect(() => {
+    if (!isVariable || props.variations.length > 8) return;
+    for (const v of props.variations) loadVariation(v.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const allChosen = isVariable && props.variationAttributes.every((a) => selected[a.name]);
 
   const matched = useMemo(() => {

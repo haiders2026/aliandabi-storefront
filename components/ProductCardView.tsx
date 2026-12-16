@@ -17,10 +17,10 @@ export type CardData = {
   prices: { price: string; regular: string; min?: string; max?: string; symbol: string; minor: number };
   swatches: { name: string; terms: { slug: string; name: string; fill: string }[] } | null;
   otherChoices: number;
-  variations: { id: number; attributes: { name: string; value: string }[] }[];
+  variations: { id: number; attributes: { name: string; value: string }[]; info?: VariationInfo }[];
 };
 
-type VariationInfo = {
+export type VariationInfo = {
   prices?: { price: string; regular_price: string };
   image?: { src: string; thumbnail?: string; alt?: string } | null;
   inStock?: boolean;
@@ -37,6 +37,7 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
   const [variation, setVariation] = useState<{ id: number; info: VariationInfo } | null>(null);
   const [added, setAdded] = useState(false);
   const [hint, setHint] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const sw = data.swatches && data.swatches.terms.length > 1 ? data.swatches : null;
   const p = data.prices;
@@ -59,12 +60,16 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
     setHint(false);
     const v = data.variations.find((x) => x.attributes.some((a) => a.name.toLowerCase() === sw.name.toLowerCase() && (!a.value || a.value === slug)));
     if (!v) return setVariation(null);
+    if (v.info) return setVariation({ id: v.id, info: v.info }); // loaded with the page: switch at once
+    setLoading(true);
     try {
       const res = await fetch(`/api/variation/${v.id}`);
       const info = res.ok ? ((await res.json()) as VariationInfo) : {};
       setVariation({ id: v.id, info });
     } catch {
       setVariation({ id: v.id, info: {} });
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -96,7 +101,7 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
 
   return (
     <article className="card">
-      <Link href={data.href} className="card-media">
+      <Link href={data.href} className={`card-media${loading ? " is-loading" : ""}`}>
         {image ? (
           <Image src={image.src} alt={image.alt} width={600} height={600} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1500px) 25vw, 20vw" priority={priority} />
         ) : (

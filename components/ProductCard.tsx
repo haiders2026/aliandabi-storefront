@@ -1,4 +1,4 @@
-import { decodeEntities, productPath, type WooProduct } from "@/lib/woo";
+import { decodeEntities, getVariationsByParents, productPath, type VariationSummary, type WooProduct } from "@/lib/woo";
 import { METAL_FILLS } from "@/lib/swatches";
 import { ProductCardView, type CardData } from "./ProductCardView";
 
@@ -7,7 +7,7 @@ import { ProductCardView, type CardData } from "./ProductCardView";
 
 const fillFor = (name: string, slug: string) => METAL_FILLS.find(([re]) => re.test(name) || re.test(slug))?.[1];
 
-function toCardData(p: WooProduct): CardData {
+function toCardData(p: WooProduct, known: Map<number, VariationSummary>): CardData {
   const variationAttrs = p.attributes.filter((a) => a.has_variations);
   // Metal / colour swatches: the first variation attribute whose values all have a metal colour.
   const swatchAttr = variationAttrs.find(
@@ -42,20 +42,56 @@ function toCardData(p: WooProduct): CardData {
       : null,
     // A variable product can be added from the card only when the swatch row is its one choice.
     otherChoices: variationAttrs.filter((a) => a !== swatchAttr).length,
-    variations: p.variations.map((v) => ({ id: v.id, attributes: v.attributes })),
+    variations: p.variations.map((v) => {
+      const k = known.get(v.id);
+      return {
+        id: v.id,
+        attributes: v.attributes,
+        // Picture, price and stock when already loaded with the page (see ProductGrid); otherwise fetched on click.
+        info: k
+          ? {
+              image: k.images[0] ? { src: k.images[0].src, thumbnail: k.images[0].thumbnail, alt: k.images[0].alt } : null,
+              prices: { price: k.prices.price, regular_price: k.prices.regular_price },
+              inStock: k.is_in_stock,
+            }
+          : undefined,
+      };
+    }),
   };
 }
 
-export function ProductCard({ product, priority = false }: { product: WooProduct; priority?: boolean }) {
-  return <ProductCardView data={toCardData(product)} priority={priority} />;
+const SWATCH_ATTR = /material|metal|colou?r/i;
+const MAX_PRELOAD = 8; // products with more variations than this load a variation's picture when its swatch is clicked
+
+/** Loads, in as few requests as possible, the variations of the products that show metal swatches. */
+async function preloadVariations(products: WooProduct[]): Promise<Map<number, VariationSummary>> {
+  const wanted = products.filter(
+    (p) => p.type === "variable" && p.variations.length > 1 && p.variations.length <= MAX_PRELOAD && p.attributes.some((a) => a.has_variations && SWATCH_ATTR.test(a.name)),
+  );
+  const batches: number[][] = [];
+  let cur: number[] = [];
+  let size = 0;
+  for (const p of wanted) {
+    if (size + p.variations.length > 100) {
+      batches.push(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(p.id);
+    size += p.variations.length;
+  }
+  if (cur.length) batches.push(cur);
+  const lists = await Promise.all(batches.map((ids) => getVariationsByParents(ids)));
+  return new Map(lists.flat().map((v) => [v.id, v]));
 }
 
-export function ProductGrid({ products }: { products: WooProduct[] }) {
+export async function ProductGrid({ products }: { products: WooProduct[] }) {
   if (!products.length) return <p className="empty">No products found.</p>;
+  const known = await preloadVariations(products);
   return (
     <div className="grid">
       {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} priority={i < 4} />
+        <ProductCardView key={p.id} data={toCardData(p, known)} priority={i < 4} />
       ))}
     </div>
   );
