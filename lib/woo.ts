@@ -7,6 +7,21 @@ const STORE = `${WC_BASE}/wp-json/wc/store/v1`;
 const WP = `${WC_BASE}/wp-json/wp/v2`;
 const REVALIDATE_SECONDS = 300;
 
+/**
+ * Cache tags. WordPress calls /api/revalidate (plugin wordpress/aliandabi-revalidate.php) when a product,
+ * its stock or a category changes, and that route clears only the matching tags, so edits show up at once.
+ * The 5-minute timer above stays as a safety net.
+ */
+export const TAGS = {
+  all: "woo", // every WooCommerce/WordPress fetch
+  products: "products", // product lists: home, categories, search, related, sitemap
+  categories: "categories",
+  pages: "wp-pages",
+  productId: (id: number | string) => `product-id-${id}`,
+  productSlug: (slug: string) => `product-slug-${slug}`,
+  reviews: (id: number | string) => `reviews-${id}`,
+};
+
 export type Money = {
   price: string;
   regular_price: string;
@@ -72,9 +87,9 @@ export type WooReview = {
 
 export type WpPage = { id: number; slug: string; title: { rendered: string }; content: { rendered: string } };
 
-async function getJson<T>(url: string, fallback: T): Promise<{ data: T; headers: Headers | null }> {
+async function getJson<T>(url: string, fallback: T, tags: string[] = []): Promise<{ data: T; headers: Headers | null }> {
   try {
-    const res = await fetch(url, { next: { revalidate: REVALIDATE_SECONDS } });
+    const res = await fetch(url, { next: { revalidate: REVALIDATE_SECONDS, tags: [TAGS.all, ...tags] } });
     if (!res.ok) return { data: fallback, headers: null };
     return { data: (await res.json()) as T, headers: res.headers };
   } catch {
@@ -127,7 +142,7 @@ export async function getProducts(opts: ProductQuery = {}) {
   if (opts.order) q.set("order", opts.order);
   if (opts.featured) q.set("featured", "true");
   if (opts.onSale) q.set("on_sale", "true");
-  const { data, headers } = await getJson<WooProduct[]>(`${STORE}/products?${q}`, []);
+  const { data, headers } = await getJson<WooProduct[]>(`${STORE}/products?${q}`, [], [TAGS.products]);
   const products = Array.isArray(data) ? data : [];
   return {
     products,
@@ -139,7 +154,9 @@ export async function getProducts(opts: ProductQuery = {}) {
 export async function getProductBySlug(slug: string): Promise<WooProduct | null> {
   // A slug lookup in the Store API also searches variations, and on this store the variations share
   // the parent's slug. Prefer the real product; if only a variation comes back, load its parent.
-  const { data } = await getJson<WooProduct[]>(`${STORE}/products?slug=${encodeURIComponent(slug)}`, []);
+  const { data } = await getJson<WooProduct[]>(`${STORE}/products?slug=${encodeURIComponent(slug)}`, [], [
+    TAGS.productSlug(slug),
+  ]);
   if (!Array.isArray(data) || !data.length) return null;
   const product = data.find((p) => p.type !== "variation");
   if (product) return product;
@@ -148,12 +165,12 @@ export async function getProductBySlug(slug: string): Promise<WooProduct | null>
 }
 
 export async function getProductById(id: number): Promise<WooProduct | null> {
-  const { data } = await getJson<WooProduct | null>(`${STORE}/products/${id}`, null);
+  const { data } = await getJson<WooProduct | null>(`${STORE}/products/${id}`, null, [TAGS.productId(id)]);
   return data && typeof data === "object" && "id" in data ? data : null;
 }
 
 export async function getCategories(): Promise<WooCategory[]> {
-  const { data } = await getJson<WooCategory[]>(`${STORE}/products/categories?per_page=100`, []);
+  const { data } = await getJson<WooCategory[]>(`${STORE}/products/categories?per_page=100`, [], [TAGS.categories]);
   return Array.isArray(data) ? data : [];
 }
 
@@ -180,11 +197,11 @@ export function productPath(p: Pick<WooProduct, "permalink" | "slug">): string {
 }
 
 export async function getWpPage(slug: string): Promise<WpPage | null> {
-  const { data } = await getJson<WpPage[]>(`${WP}/pages?slug=${encodeURIComponent(slug)}`, []);
+  const { data } = await getJson<WpPage[]>(`${WP}/pages?slug=${encodeURIComponent(slug)}`, [], [TAGS.pages]);
   return Array.isArray(data) && data.length ? data[0] : null;
 }
 
 export async function getReviews(productId: number): Promise<WooReview[]> {
-  const { data } = await getJson<WooReview[]>(`${STORE}/products/reviews?product_id=${productId}&per_page=20&orderby=date_gmt&order=desc`, []);
+  const { data } = await getJson<WooReview[]>(`${STORE}/products/reviews?product_id=${productId}&per_page=20&orderby=date_gmt&order=desc`, [], [TAGS.reviews(productId)]);
   return Array.isArray(data) ? data : [];
 }
