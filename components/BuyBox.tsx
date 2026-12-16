@@ -22,8 +22,9 @@ const METAL_FILLS: [RegExp, string][] = [
   [/black/i, "linear-gradient(135deg, #555, #222)"],
 ];
 
-function swatchKind(attrName: string): "color" | "shape" | "text" {
-  if (/colou?r|metal/i.test(attrName)) return "color";
+function swatchKind(attrName: string): "metal" | "color" | "shape" | "text" {
+  if (/material|metal/i.test(attrName)) return "metal"; // pill with a small metal dot and the full name
+  if (/colou?r/i.test(attrName)) return "color";
   if (/shape/i.test(attrName)) return "shape";
   return "text";
 }
@@ -237,6 +238,7 @@ export function BuyBox(props: BuyBoxProps) {
             const buttons = attr.terms.map((t) => {
               const on = selected[attr.name] === t.slug;
               const ok = available(attr.name, t.slug);
+              const tone = kind === "metal" ? METAL_FILLS.find(([re]) => re.test(t.name) || re.test(t.slug))?.[1] : undefined;
               const fill = kind === "color" ? METAL_FILLS.find(([re]) => re.test(t.name) || re.test(t.slug))?.[1] : undefined;
               const icon = kind === "shape" ? <ShapeIcon shape={t.slug || t.name} /> : null;
               return (
@@ -251,14 +253,19 @@ export function BuyBox(props: BuyBoxProps) {
                   className={`opt opt-${kind}${on ? " is-on" : ""}${fill ? " opt-fill" : ""}`}
                   onClick={() => choose(attr.name, t.slug)}
                 >
-                  {fill ? <i style={{ background: fill }} /> : icon ?? <span>{t.name.replace(/\s*(ct|cts|carats?)\.?$/i, "")}</span>}
+                  {kind === "metal" ? (
+                    <>
+                      {tone && <i className="opt-dot" style={{ background: tone }} aria-hidden="true" />}
+                      <span>{t.name}</span>
+                    </>
+                  ) : fill ? <i style={{ background: fill }} /> : icon ?? <span>{t.name.replace(/\s*(ct|cts|carats?)\.?$/i, "")}</span>}
                 </button>
               );
             });
             return (
               <div key={attr.name} className="opt-row" role="radiogroup" aria-label={attr.name}>
                 <span className="pdp-label">{rowLabel(attr.name)}</span>
-                {kind === "text" ? <ScrollRow>{buttons}</ScrollRow> : <div className="opt-list">{buttons}</div>}
+                {kind === "metal" ? <div className="opt-list opt-pills">{buttons}</div> : kind === "text" ? <ScrollRow>{buttons}</ScrollRow> : <div className="opt-list">{buttons}</div>}
               </div>
             );
           })}

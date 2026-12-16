@@ -148,7 +148,7 @@ p { margin: 0 0 1em; }
   --serif: var(--pdp-serif), "Marcellus", Georgia, serif;
   --sans: var(--pdp-sans), "Poppins", var(--font-roboto), Arial, sans-serif;
 }
-.pdp { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; /* gallery 60% / buy panel 40% on desktop */ align-items: start; padding: 16px 16px 48px 12px; }
+.pdp { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 32px; /* gallery 55% / buy panel 45% on desktop */ align-items: start; padding: 16px 16px 48px 12px; }
 .pdp-media { position: relative; min-width: 0; }
 .pdp-back span { font-size: 1rem; letter-spacing: 0; }
 .pdp-back { display: inline-flex; gap: 8px; align-items: center; font-family: var(--sans); font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
@@ -191,7 +191,7 @@ p { margin: 0 0 1em; }
 .pdp-nav a:hover { background: var(--pdp-accent); border-color: var(--pdp-accent); color: #fff; }
 .pdp-panel { max-height: calc(100vh - var(--pdp-top) - 90px); overflow-y: auto; border: 1px solid var(--pdp-line); padding: 22px 22px 8px; font-family: var(--sans); scrollbar-width: thin; }
 .pdp-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
-.pdp-title { font-family: var(--serif); font-weight: 400; font-size: 1.95rem; line-height: 1.12; letter-spacing: 0; margin: 0; color: var(--ink); }
+.pdp-title { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; line-height: 1.2; letter-spacing: 0; margin: 0; color: var(--ink); }
 .pdp-price { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 8px; }
 .pdp-price b { font-size: 1.05rem; font-weight: 600; }
 .pdp-price del { color: var(--muted); font-size: .95rem; }
@@ -200,7 +200,7 @@ p { margin: 0 0 1em; }
 .pdp-sku { margin: 14px 0 0; font-size: .66rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 
 .pdp-options { padding: 10px 0 14px; border-bottom: 1px solid var(--pdp-line); }
-.opt-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 4px 0; }
+.opt-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; padding: 4px 0; }
 .opt-list { display: flex; flex-wrap: wrap; gap: 7px; }
 .opt { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid var(--pdp-line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s, color .15s; }
 .opt:hover:not(:disabled) { border-color: var(--pdp-accent); }
@@ -213,6 +213,15 @@ p { margin: 0 0 1em; }
 .opt-fill.is-on { box-shadow: 0 0 0 1px var(--pdp-accent); }
 .opt-text { width: 39px; height: 39px; font-family: var(--serif); font-size: .8rem; }
 .opt-text.is-on { background: var(--pdp-accent); color: #fff; box-shadow: none; }
+/* Material / metal: refined pills with the full name on one line and a small metal dot */
+.opt-pills { gap: 8px; }
+.opt-metal { width: auto; height: 38px; padding: 0 16px; gap: 8px; display: inline-flex; align-items: center; border-radius: 999px; border-color: #e3e5ea; font-family: var(--sans); font-size: .78rem; font-weight: 500; letter-spacing: .03em; white-space: nowrap; }
+.opt-metal:has(.opt-dot) { padding-left: 9px; }
+.opt-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.08); }
+.opt-metal.is-on { background: #f2f6f4; border-color: var(--pdp-accent); box-shadow: inset 0 0 0 1px var(--pdp-accent); color: var(--pdp-accent); }
+.opt-metal.is-on .opt-dot { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--pdp-accent); }
+@media (max-width: 600px) { .opt-row:has(.opt-pills) { grid-template-columns: 1fr; gap: 8px; } }
+.opt-text { min-width: 39px; width: auto; padding: 0 9px; white-space: nowrap; }
 .opt-scroll { position: relative; min-width: 0; }
 .opt-scroll-track { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px; }
 .opt-scroll-track::-webkit-scrollbar { display: none; }
@@ -268,7 +277,7 @@ p { margin: 0 0 1em; }
   .gallery-thumbs-list { position: static; flex-direction: row; overflow-x: auto; }
   .gallery-thumbs button { width: 60px; }
   .pdp-panel { padding: 18px 16px 6px; }
-  .pdp-title { font-size: 1.6rem; }
+  .pdp-title { font-size: 1.3rem; }
 }
 
 /* Cart */
