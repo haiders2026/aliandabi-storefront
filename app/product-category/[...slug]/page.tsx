@@ -35,7 +35,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const path = categoryPath(cat, cats);
 
   return (
-    <div className="container section">
+    <div className="container section plp">
       <header className="section-head">
         <h1>{decodeEntities(cat.name)}</h1>
         {cat.description && <p dangerouslySetInnerHTML={{ __html: cat.description }} />}

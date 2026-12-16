@@ -7,7 +7,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
   const sp = await searchParams;
   const q = String(sp.q ?? "").trim();
   return (
-    <div className="container section">
+    <div className="container section plp">
       <header className="section-head">
         <h1>{q ? `Results for “${q}”` : "Search"}</h1>
       </header>

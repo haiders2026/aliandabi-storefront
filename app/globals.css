@@ -220,7 +220,7 @@ p { margin: 0 0 1em; }
   .fb-pop-sort { left: auto; right: auto; }
   .fb-total { font-size: .82rem; }
   .fb-panel { width: 100%; }
-  .fb-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -20px; padding-right: 20px; }
+  .fb-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
   .fb-chip { flex: none; }
   .fb-chips .fb-link { flex: none; }
 }
@@ -593,3 +593,8 @@ p { margin: 0 0 1em; }
 .countdown-end { margin: 8px 0 0; font-size: .8rem; color: var(--muted); }
 .countdown-ended { margin: 0 0 24px; color: var(--sale); font-weight: 500; }
 @media (max-width: 480px) { .countdown ol { gap: 6px; } .countdown li { width: auto; flex: 1; } .countdown b { font-size: 1.5rem; } }
+
+/* Product listing pages (category, shop, search): full browser width like the home page; more columns on wide screens */
+.container.plp { max-width: none; padding-left: clamp(16px, 4vw, 64px); padding-right: clamp(16px, 4vw, 64px); }
+@media (min-width: 1500px) { .plp .grid { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 2100px) { .plp .grid { grid-template-columns: repeat(6, 1fr); } }
