@@ -109,6 +109,8 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
         )}
       </Link>
       <div className="card-body">
+        {/* The swatch row is always there (empty without swatches) so titles and prices line up across cards. */}
+        {!sw && <div className="card-swatches" aria-hidden="true" />}
         {sw && (
           <div className={`card-swatches${hint ? " is-hint" : ""}`} role="radiogroup" aria-label={sw.name}>
             {sw.terms.map((t) => (
@@ -128,8 +130,7 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
             {hint && <span className="card-hint">Choose a {sw.name.toLowerCase()}</span>}
           </div>
         )}
-        {onSale && save > 0 && <p className="card-flag">Save {save}%</p>}
-        <h3 className="card-title">
+        <h3 className="card-title" title={data.name}>
           <Link href={data.href}>{data.name}</Link>
         </h3>
         <p className="price">
@@ -147,6 +148,7 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
                 <span className="sr-only">Regular price </span>
                 {money(regular, p.symbol, p.minor)}
               </del>
+              {save > 0 && <span className="card-save">Save {save}%</span>}
             </>
           ) : (
             money(price, p.symbol, p.minor)
