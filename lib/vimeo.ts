@@ -1,11 +1,14 @@
-// Vimeo videos for the product gallery.
-// WordPress (plugin aa-product-details.php, field "Vimeo Videos") sends the links in the public Store API as
+// Videos for the product gallery: Vimeo links, or direct video files (.mp4/.webm/.mov, e.g. on Amazon S3).
+// WordPress (plugin aa-product-details.php, field "Videos") sends the links in the public Store API as
 // product.extensions.aliandabi.videos = ["https://vimeo.com/123456789", ...]. For a variation the list is
 // its own links, or the parent product's when the variation has none.
-// Each link is looked up once a day with Vimeo's oEmbed service to get its thumbnail and title.
+// Each Vimeo link is looked up once a day with Vimeo's oEmbed service to get its thumbnail and title.
+// A direct file plays in the browser's own player; its first frame serves as the thumbnail.
 
 export type GalleryVideo = {
-  id: string; // Vimeo video id
+  kind: "vimeo" | "file";
+  src: string; // Vimeo player address, or the video file itself
+  id: string; // Vimeo video id (the file address for direct files)
   hash: string; // private-link hash for unlisted videos ("" for public ones)
   title: string;
   thumbnail: string; // "" when Vimeo did not answer; the gallery then shows a plain tile with a play icon
@@ -46,19 +49,31 @@ export function embedUrl(v: Pick<GalleryVideo, "id" | "hash">) {
   return `https://player.vimeo.com/video/${v.id}?${q}`;
 }
 
+/** A direct video file the browser can play itself. */
+export function isVideoFile(url: string) {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) && /\.(mp4|m4v|webm|mov|ogv)$/i.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
 async function lookup(link: string): Promise<GalleryVideo | null> {
+  if (isVideoFile(link)) return { kind: "file", src: link, id: link, hash: "", title: "", thumbnail: "" };
   const parsed = parseVimeo(link);
   if (!parsed) return null;
+  const base = { kind: "vimeo" as const, src: embedUrl(parsed), ...parsed };
   const canonical = `https://vimeo.com/${parsed.id}${parsed.hash ? `/${parsed.hash}` : ""}`;
   try {
     const res = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(canonical)}&width=640`, {
       next: { revalidate: 86400 },
     });
-    if (!res.ok) return { ...parsed, title: "", thumbnail: "" };
+    if (!res.ok) return { ...base, title: "", thumbnail: "" };
     const data = (await res.json()) as { title?: string; thumbnail_url?: string };
-    return { ...parsed, title: data.title ?? "", thumbnail: data.thumbnail_url ?? "" };
+    return { ...base, title: data.title ?? "", thumbnail: data.thumbnail_url ?? "" };
   } catch {
-    return { ...parsed, title: "", thumbnail: "" };
+    return { ...base, title: "", thumbnail: "" };
   }
 }
 

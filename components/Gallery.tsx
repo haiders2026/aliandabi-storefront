@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WooImage } from "@/lib/woo";
-import { embedUrl, type GalleryVideo } from "@/lib/vimeo";
+import type { GalleryVideo } from "@/lib/vimeo";
 
 // Groups the views of one variation by file name: "KJ00075N.RD-0.5-22.jpg", "KJ00075N.RD-0.5-22_2.jpg",
 // "KJ00075N.RD-0.5-22_5.jpg" all share the key "kj00075n.rd-0.5-22".
@@ -116,13 +116,17 @@ export function Gallery({ images, videos = [], name }: { images: WooImage[]; vid
       >
         {current.kind === "video" ? (
           <div className="gallery-zoom gallery-video">
-            <iframe
-              key={current.video.id}
-              src={embedUrl(current.video)}
-              title={current.video.title || `${name} video`}
-              allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-            />
+            {current.video.kind === "file" ? (
+              <video key={current.video.src} src={current.video.src} controls autoPlay muted loop playsInline preload="auto" aria-label={`${name} video`} />
+            ) : (
+              <iframe
+                key={current.video.id}
+                src={current.video.src}
+                title={current.video.title || `${name} video`}
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+              />
+            )}
           </div>
         ) : (
           <div
@@ -174,7 +178,10 @@ export function Gallery({ images, videos = [], name }: { images: WooImage[]; vid
                   onClick={() => setActive(i)}
                   aria-label={`Play video${slide.video.title ? `: ${slide.video.title}` : ""}`}
                 >
-                  {slide.video.thumbnail ? (
+                  {slide.video.kind === "file" ? (
+                    // The file's first frame as the thumbnail ("#t=0.1" makes Safari show it too).
+                    <video src={`${slide.video.src}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />
+                  ) : slide.video.thumbnail ? (
                     // Vimeo's own thumbnail (not passed through next/image, so no extra image domain is needed).
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={slide.video.thumbnail} alt="" loading="lazy" />

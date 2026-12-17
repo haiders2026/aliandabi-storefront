@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Aliandabi Product Details
  * Description: Stone, dimension and sizing fields for products and variations, shown on the Next.js storefront.
- * Version:     2.3.1
+ * Version:     2.4.0
  *
  * Install: replace the earlier stone-fields snippet with this whole file (Code Snippets plugin, or save it as
  *          wp-content/mu-plugins/aa-product-details.php). Do not run both at the same time.
@@ -16,10 +16,11 @@
  * CSV (Products > Export / Import): every field below, plus Variant Title, has its own column
  *   (e.g. "Diamond Color") for products and variations, and is matched automatically on import.
  *   An empty cell on import clears that field; leaving the column out of the CSV changes nothing.
- * Vimeo Videos (new in 2.3.0): paste one or more Vimeo links, one per line, in the "Vimeo Videos" box
+ * Videos (2.3.0; direct video files since 2.4.0): paste one or more Vimeo links or direct video file links
+ *   (.mp4, .webm, .mov, e.g. from Amazon S3), one per line, in the "Videos" box
  *   (Product Details tab for the product, and optionally on a variation). They appear in the storefront's
  *   image gallery as a thumbnail with a play button, right after the first photo. A variation with its own
- *   links shows those; a variation with none shows the product's. CSV column: "Vimeo Videos" (links
+ *   links shows those; a variation with none shows the product's. CSV column: "Vimeo Videos" (Vimeo or file links
  *   separated by spaces or new lines).
  * Total Ct Wt is not a field: the storefront adds Main Stone Wt + Side Stone Wt.
  *
@@ -48,15 +49,28 @@ const AA_VARIANT_TITLE = '_aa_variant_title';
 /** Product and variation: Vimeo links for the gallery, one per line. */
 const AA_VIMEO_VIDEOS = '_aa_vimeo_videos';
 
+/** File types that play directly in the browser's own video player. */
+const AA_VIDEO_FILE_EXT = 'mp4|m4v|webm|mov|ogv';
+
 /**
- * Keeps only Vimeo links from what was typed or imported and returns them one per line. Accepts plain
- * links (one per line, or separated by spaces/commas), links without https://, and Vimeo's
- * "Embed" code (<iframe src="https://player.vimeo.com/video/...">). Everything else is dropped.
+ * Keeps only video links from what was typed or imported and returns them one per line:
+ *  - Vimeo links (with or without https://) and Vimeo's "Embed" code (<iframe src="https://player.vimeo.com/video/...">)
+ *  - direct video files (https://.../video.mp4, .m4v, .webm, .mov, .ogv), e.g. from Amazon S3
+ * Links may be one per line or separated by spaces/commas. Everything else is dropped.
  */
 function aa_vimeo_clean( $raw ) {
-	$text = html_entity_decode( wp_unslash( (string) $raw ), ENT_QUOTES );
-	preg_match_all( '#(?:https?:)?(?://)?(?:[a-z0-9-]+\.)?vimeo\.com/[^\s"\'<>,]+#i', $text, $found );
+	$text  = html_entity_decode( wp_unslash( (string) $raw ), ENT_QUOTES );
 	$links = array();
+	// Direct video files first (full https links only).
+	preg_match_all( '#https?://[^\s"\'<>,]+?\.(?:' . AA_VIDEO_FILE_EXT . ')(?:\?[^\s"\'<>,]*)?(?=[\s"\'<>,]|$)#i', $text, $files );
+	foreach ( $files[0] as $part ) {
+		$url = esc_url_raw( $part, array( 'http', 'https' ) );
+		if ( $url && ! in_array( $url, $links, true ) ) {
+			$links[] = $url;
+		}
+	}
+	// Vimeo pages, player links and embed code.
+	preg_match_all( '#(?:https?:)?(?://)?(?:[a-z0-9-]+\.)?vimeo\.com/[^\s"\'<>,]+#i', $text, $found );
 	foreach ( $found[0] as $part ) {
 		$part = preg_replace( '#^(?:https?:)?//#i', '', $part );
 		$url  = esc_url_raw( 'https://' . $part, array( 'https' ) );
@@ -144,9 +158,9 @@ add_action( 'woocommerce_product_data_panels', function () {
 	echo '</div><div class="options_group">';
 	woocommerce_wp_textarea_input( array(
 		'id'          => AA_VIMEO_VIDEOS,
-		'label'       => 'Vimeo Videos',
-		'placeholder' => "https://vimeo.com/123456789\nhttps://vimeo.com/987654321",
-		'description' => 'One Vimeo link per line. Shown in the website image gallery right after the first photo.',
+		'label'       => 'Videos',
+		'placeholder' => "https://vimeo.com/123456789\nhttps://example.com/video.mp4",
+		'description' => 'One link per line: a Vimeo link or a direct video file (.mp4, .webm, .mov). Shown in the website image gallery right after the first photo.',
 		'desc_tip'    => false,
 		'rows'        => 3,
 		'value'       => get_post_meta( $post->ID, AA_VIMEO_VIDEOS, true ),
@@ -207,9 +221,9 @@ add_action( 'woocommerce_product_after_variable_attributes', function ( $loop, $
 	woocommerce_wp_textarea_input( array(
 		'id'            => "aa_var_aa_vimeo_videos_{$loop}",
 		'name'          => "aa_var_aa_vimeo_videos[{$loop}]",
-		'label'         => 'Vimeo Videos',
+		'label'         => 'Videos',
 		'placeholder'   => 'Leave empty to use the product videos',
-		'description'   => 'One Vimeo link per line. Shown while this variation is chosen.',
+		'description'   => 'One link per line: Vimeo or a direct .mp4 / .webm / .mov file. Shown while this variation is chosen.',
 		'rows'          => 2,
 		'value'         => get_post_meta( $variation->ID, AA_VIMEO_VIDEOS, true ),
 		'wrapper_class' => 'form-row form-row-full',
@@ -302,7 +316,7 @@ add_action( 'woocommerce_blocks_loaded', function () {
 					'readonly'    => true,
 				),
 				'videos'              => array(
-					'description' => 'Vimeo links for the gallery (a variation without its own gets the product links).',
+					'description' => 'Video links for the gallery, Vimeo or direct files (a variation without its own gets the product links).',
 					'type'        => 'array',
 					'items'       => array( 'type' => 'string' ),
 					'context'     => array( 'view', 'edit' ),
