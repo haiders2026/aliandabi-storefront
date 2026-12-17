@@ -319,6 +319,13 @@ p { margin: 0 0 1em; }
 .gallery-thumbs button:hover { opacity: 1; }
 .gallery-thumbs button.active { border-color: var(--pdp-accent); opacity: 1; }
 .gallery-thumbs button img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+/* Vimeo videos in the gallery: the player fills the image box; thumbnails get a round play icon */
+.gallery-video { background: #000; cursor: auto !important; }
+.gallery-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.gallery-thumbs button.gallery-thumb-video { position: relative; }
+.gallery-thumb-blank { display: block; width: 100%; aspect-ratio: 1; background: #1d1d1f; }
+.gallery-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 58%; aspect-ratio: 1; max-width: 34px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--pdp-accent); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: none; }
+.gallery-play svg { margin-left: 8%; }
 
 /* Buy panel */
 .pdp-side { position: sticky; top: calc(var(--pdp-top) + 8px); padding-top: 24px; }

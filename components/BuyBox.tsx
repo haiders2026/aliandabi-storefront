@@ -6,6 +6,7 @@ import { useCart } from "./CartProvider";
 import { ShapeIcon } from "./ShapeIcon";
 import { METAL_FILLS } from "@/lib/swatches";
 import type { VariantInfo } from "@/lib/productDetails";
+import type { GalleryVideo } from "@/lib/vimeo";
 import { TrustBadges } from "./TrustBadges";
 import { ShareButtons } from "./ShareButtons";
 import { WishlistButton } from "./WishlistButton";
@@ -14,7 +15,7 @@ type Attr = { name: string; terms: { name: string; slug: string }[] };
 type Variation = { id: number; attributes: { name: string; value: string }[] };
 type PriceBlock = { price: string; regular_price: string; sale_price: string; currency_symbol: string; currency_minor_unit: number };
 type VariationImage = { id: number; src: string; thumbnail: string; alt: string };
-type VariationData = { prices?: PriceBlock; image?: VariationImage | null; sku?: string; inStock?: boolean; variant?: VariantInfo };
+type VariationData = { prices?: PriceBlock; image?: VariationImage | null; sku?: string; inStock?: boolean; variant?: VariantInfo; videos?: GalleryVideo[] };
 
 function swatchKind(attrName: string): "metal" | "color" | "shape" | "text" {
   if (/material|metal/i.test(attrName)) return "metal"; // pill with a small metal dot and the full name
@@ -161,9 +162,10 @@ export function BuyBox(props: BuyBoxProps) {
     if (!preview) return;
     let cancelled = false;
     loadVariation(preview.id).then((data) => {
-      if (!cancelled && data?.image?.src) {
-        window.dispatchEvent(new CustomEvent("aa:variation-image", { detail: data.image }));
-      }
+      if (cancelled || !data) return;
+      if (data.image?.src) window.dispatchEvent(new CustomEvent("aa:variation-image", { detail: data.image }));
+      // The variation's Vimeo videos (its own, or the product's when it has none).
+      if (data.videos) window.dispatchEvent(new CustomEvent("aa:variation-videos", { detail: data.videos }));
     });
     return () => {
       cancelled = true;

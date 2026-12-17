@@ -8,6 +8,7 @@ import { WC_BASE, categoryPath, decodeEntities, getCategories, getProductBySlug,
 import { Reviews } from "@/components/Reviews";
 import { DescriptionPanel, ProductTabs, SpecsTable } from "@/components/ProductTabs";
 import { extractDetails } from "@/lib/productDetails";
+import { getVideos } from "@/lib/vimeo";
 import { display, sans, serif } from "@/lib/fonts";
 
 type Neighbor = { id: number; name: string; slug: string; permalink: string };
@@ -48,11 +49,12 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(path[path.length - 1]);
   if (!product) notFound();
 
-  const [cats, related, reviews, neighbors] = await Promise.all([
+  const [cats, related, reviews, neighbors, videos] = await Promise.all([
     getCategories(),
     product.categories[0] ? getProducts({ category: product.categories[0].slug, perPage: 5 }) : Promise.resolve({ products: [] }),
     getReviews(product.id),
     getNeighbors(product.categories[0]?.slug, product.id),
+    getVideos(product),
   ]);
 
   const name = decodeEntities(product.name);
@@ -101,7 +103,7 @@ export default async function ProductPage({ params }: Props) {
           <Link href={crumbCat ? categoryPath(crumbCat, cats) : "/shop"} className="pdp-back">
             <span aria-hidden="true">←</span> Back to shop
           </Link>
-          <Gallery images={product.images} name={name} />
+          <Gallery images={product.images} videos={videos} name={name} />
         </div>
 
         <div className="pdp-side">
