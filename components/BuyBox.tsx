@@ -7,6 +7,8 @@ import { ShapeIcon } from "./ShapeIcon";
 import { METAL_FILLS } from "@/lib/swatches";
 import type { VariantInfo } from "@/lib/productDetails";
 import { TrustBadges } from "./TrustBadges";
+import { ShareButtons } from "./ShareButtons";
+import { WishlistButton } from "./WishlistButton";
 
 type Attr = { name: string; terms: { name: string; slug: string }[] };
 type Variation = { id: number; attributes: { name: string; value: string }[] };
@@ -56,6 +58,7 @@ export type BuyBoxProps = {
   sku?: string;
   href: string;
   image?: string;
+  fullImage?: string; // large picture for Pinterest and the wishlist
   type: string;
   prices: PriceBlock;
   onSale: boolean;
@@ -241,6 +244,19 @@ export function BuyBox(props: BuyBoxProps) {
     <div className="buybox">
       <div className="pdp-head">
         <h1 className="pdp-title">{variationData?.variant?.title || nameWithMetal(props.name, chosenMetal)}</h1>
+        <WishlistButton
+          variant="pdp"
+          item={{
+            id: props.productId,
+            name: props.name,
+            href: props.href,
+            image: props.fullImage || props.image,
+            price: `${isVariable ? "From " : ""}${money(props.prices.price, props.prices)}`,
+            cart: !isVariable && props.purchasable && props.inStock
+              ? { unitMinor: Number(props.prices.price), minorUnit: props.prices.currency_minor_unit, symbol: props.prices.currency_symbol }
+              : undefined,
+          }}
+        />
       </div>
 
       <p className="pdp-price">
@@ -307,7 +323,14 @@ export function BuyBox(props: BuyBoxProps) {
         </button>
       </div>
 
-      {sku && <p className="pdp-sku">SKU: {sku}</p>}
+      <div className="pdp-meta">
+        {sku && <p className="pdp-sku">SKU: {sku}</p>}
+        <ShareButtons
+          path={props.href}
+          title={variationData?.variant?.title || nameWithMetal(props.name, chosenMetal)}
+          image={variationData?.image?.src || props.fullImage || props.image}
+        />
+      </div>
 
       <TrustBadges />
 

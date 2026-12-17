@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "./CartProvider";
+import { WishlistButton } from "./WishlistButton";
 
 export type CardData = {
   id: number;
@@ -99,8 +100,20 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
     setTimeout(() => setAdded(false), 2500);
   }
 
+  // What the wishlist keeps: the product (not the chosen metal) with its usual price text.
+  const wishPrice = showRange || (isVariable && p.min) ? `From ${money(p.min ?? p.price, p.symbol, p.minor)}` : money(p.price, p.symbol, p.minor);
+  const wishItem = {
+    id: data.id,
+    name: data.name,
+    href: data.href,
+    image: data.image?.src,
+    price: wishPrice,
+    cart: !isVariable && data.purchasable !== false && data.inStock ? { unitMinor: Number(p.price), minorUnit: p.minor, symbol: p.symbol } : undefined,
+  };
+
   return (
     <article className="card">
+      <WishlistButton item={wishItem} />
       <Link href={data.href} className={`card-media${loading ? " is-loading" : ""}`}>
         {image ? (
           <Image src={image.src} alt={image.alt} width={600} height={600} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1500px) 25vw, 20vw" priority={priority} />

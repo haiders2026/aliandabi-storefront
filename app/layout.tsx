@@ -4,6 +4,7 @@ import { Roboto } from "next/font/google";
 import { CartProvider } from "@/components/CartProvider";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { WishlistProvider } from "@/components/WishlistProvider";
 import "./globals.css";
 
 const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], display: "swap", variable: "--font-roboto" });
@@ -25,9 +26,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={roboto.variable}>
       <body>
         <CartProvider>
-          <Header />
-          <main>{children}</main>
-          <Footer />
+          <WishlistProvider>
+            <Header />
+            <main>{children}</main>
+            <Footer />
+          </WishlistProvider>
         </CartProvider>
       </body>
     </html>

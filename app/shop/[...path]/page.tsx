@@ -126,6 +126,7 @@ export default async function ProductPage({ params }: Props) {
               sku={product.sku}
               href={productPath(product)}
               image={product.images[0]?.thumbnail ?? product.images[0]?.src}
+              fullImage={product.images[0]?.src}
               type={product.type}
               prices={product.prices}
               onSale={product.on_sale}

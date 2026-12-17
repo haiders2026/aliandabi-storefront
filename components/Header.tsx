@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CartLink } from "./CartLink";
+import { WishlistLink } from "./WishlistLink";
 
 const LOGO = "https://www.aliandabi.com/wp-content/uploads/thegem/logos/logo_bcec44bbb96912dec54d0f98ecadb25f_1x.png";
 
@@ -96,6 +97,7 @@ export function Header() {
           <form action="/search" className="search">
             <input type="search" name="q" placeholder="Search" aria-label="Search products" />
           </form>
+          <WishlistLink />
           <CartLink />
         </div>
       </div>
