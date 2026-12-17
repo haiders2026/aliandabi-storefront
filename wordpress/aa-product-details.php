@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Aliandabi Product Details
  * Description: Stone, dimension and sizing fields for products and variations, shown on the Next.js storefront.
- * Version:     2.3.0
+ * Version:     2.3.1
  *
  * Install: replace the earlier stone-fields snippet with this whole file (Code Snippets plugin, or save it as
  *          wp-content/mu-plugins/aa-product-details.php). Do not run both at the same time.
@@ -49,22 +49,18 @@ const AA_VARIANT_TITLE = '_aa_variant_title';
 const AA_VIMEO_VIDEOS = '_aa_vimeo_videos';
 
 /**
- * Keeps only Vimeo links from what was typed or imported (one per line, or separated by spaces/commas)
- * and returns them one per line. Anything that is not a vimeo.com link is dropped.
+ * Keeps only Vimeo links from what was typed or imported and returns them one per line. Accepts plain
+ * links (one per line, or separated by spaces/commas), links without https://, and Vimeo's
+ * "Embed" code (<iframe src="https://player.vimeo.com/video/...">). Everything else is dropped.
  */
 function aa_vimeo_clean( $raw ) {
-	$parts = preg_split( '/[\s,]+/', trim( wp_unslash( (string) $raw ) ) );
+	$text = html_entity_decode( wp_unslash( (string) $raw ), ENT_QUOTES );
+	preg_match_all( '#(?:https?:)?(?://)?(?:[a-z0-9-]+\.)?vimeo\.com/[^\s"\'<>,]+#i', $text, $found );
 	$links = array();
-	foreach ( $parts as $part ) {
-		if ( '' === $part ) {
-			continue;
-		}
-		if ( ! preg_match( '#^https?://#i', $part ) ) {
-			$part = 'https://' . $part;
-		}
-		$url  = esc_url_raw( $part, array( 'http', 'https' ) );
-		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
-		if ( $url && ( 'vimeo.com' === $host || '.vimeo.com' === substr( $host, -10 ) ) && ! in_array( $url, $links, true ) ) {
+	foreach ( $found[0] as $part ) {
+		$part = preg_replace( '#^(?:https?:)?//#i', '', $part );
+		$url  = esc_url_raw( 'https://' . $part, array( 'https' ) );
+		if ( $url && preg_match( '#/\d{5,}#', $url ) && ! in_array( $url, $links, true ) ) {
 			$links[] = $url;
 		}
 	}
