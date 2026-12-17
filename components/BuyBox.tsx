@@ -210,6 +210,7 @@ export function BuyBox(props: BuyBoxProps) {
   const activePrices = variationData?.prices ?? props.prices;
   // On sale whenever the regular price is higher than the price being charged.
   const sale = Number(activePrices.regular_price) > Number(activePrices.price);
+  const discount = sale ? Math.round((1 - Number(activePrices.price) / Number(activePrices.regular_price)) * 100) : 0;
   const inStock = variationData?.inStock ?? props.inStock;
   const sku = variationData?.sku || props.sku;
   const canAdd = inStock && props.purchasable && (!isVariable || Boolean(matched));
@@ -246,14 +247,7 @@ export function BuyBox(props: BuyBoxProps) {
         {fromPrice && <span className="pdp-from">From</span>}
         <b className={sale ? "is-sale" : undefined}>{money(activePrices.price, activePrices)}</b>
         {sale && <del>{money(activePrices.regular_price, activePrices)}</del>}
-        {(sale || props.onSale) && (
-          <span className="pdp-badge">
-            <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true">
-              <path d="M4 2h8l3 4-7 8-7-8z M1 6h14 M6 2 5 6l3 8 3-8-1-4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-            </svg>
-            Specials
-          </span>
-        )}
+        {sale && discount > 0 && <span className="pdp-badge">{discount}% off</span>}
       </p>
 
       {isVariable && (
