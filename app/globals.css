@@ -660,3 +660,4 @@ p { margin: 0 0 1em; }
 .wish-empty-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--bg-soft); color: var(--green); }
 .wish-empty p { margin: 0; }
 .wish-shop { width: auto; padding: 0 28px; }
+.wishlist-page .muted a { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }

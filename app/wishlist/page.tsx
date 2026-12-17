@@ -8,7 +8,7 @@ import { HeartIcon } from "@/components/WishlistButton";
 import { useWishlist } from "@/components/WishlistProvider";
 
 export default function WishlistPage() {
-  const { items, ready, remove } = useWishlist();
+  const { items, ready, remove, account } = useWishlist();
   const { add } = useCart();
   const [added, setAdded] = useState<number | null>(null);
 
@@ -30,7 +30,14 @@ export default function WishlistPage() {
       ) : (
         <>
           <p className="muted">
-            {items.length} saved {items.length === 1 ? "piece" : "pieces"}. Your wishlist is kept in this browser.
+            {items.length} saved {items.length === 1 ? "piece" : "pieces"}.{" "}
+            {account ? (
+              <>Saved to your account{account.name ? `, ${account.name}` : ""}.</>
+            ) : (
+              <>
+                Kept in this browser. <Link href="/account">Log in</Link> to keep it in your account.
+              </>
+            )}
           </p>
           <div className="grid wish-grid">
             {items.map((i) => (

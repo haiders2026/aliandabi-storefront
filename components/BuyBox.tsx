@@ -10,6 +10,7 @@ import type { GalleryVideo } from "@/lib/vimeo";
 import { TrustBadges } from "./TrustBadges";
 import { ShareButtons } from "./ShareButtons";
 import { WishlistButton } from "./WishlistButton";
+import { priceText } from "./WishlistProvider";
 
 type Attr = { name: string; terms: { name: string; slug: string }[] };
 type Variation = { id: number; attributes: { name: string; value: string }[] };
@@ -253,7 +254,7 @@ export function BuyBox(props: BuyBoxProps) {
             name: props.name,
             href: props.href,
             image: props.fullImage || props.image,
-            price: `${isVariable ? "From " : ""}${money(props.prices.price, props.prices)}`,
+            price: priceText(props.prices.price, props.prices.currency_minor_unit, props.prices.currency_symbol, isVariable),
             cart: !isVariable && props.purchasable && props.inStock
               ? { unitMinor: Number(props.prices.price), minorUnit: props.prices.currency_minor_unit, symbol: props.prices.currency_symbol }
               : undefined,

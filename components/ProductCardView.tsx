@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "./CartProvider";
 import { WishlistButton } from "./WishlistButton";
+import { priceText } from "./WishlistProvider";
 
 export type CardData = {
   id: number;
@@ -101,7 +102,7 @@ export function ProductCardView({ data, priority = false }: { data: CardData; pr
   }
 
   // What the wishlist keeps: the product (not the chosen metal) with its usual price text.
-  const wishPrice = showRange || (isVariable && p.min) ? `From ${money(p.min ?? p.price, p.symbol, p.minor)}` : money(p.price, p.symbol, p.minor);
+  const wishPrice = priceText(isVariable ? (p.min ?? p.price) : p.price, p.minor, p.symbol, isVariable);
   const wishItem = {
     id: data.id,
     name: data.name,
