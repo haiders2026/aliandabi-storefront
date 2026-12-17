@@ -337,7 +337,7 @@ p { margin: 0 0 1em; }
 .pdp-price b.is-sale { color: var(--sale); }
 .pdp-price del { color: var(--muted); font-size: 1.2rem; font-weight: 400; text-decoration-thickness: 1px; }
 .pdp-from { font-size: .7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.pdp-badge { display: inline-flex; gap: 5px; align-items: center; padding: 2px 8px; background: var(--pdp-accent); color: #fff; font-size: .62rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.pdp-badge { align-self: center; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 4px; background: var(--pdp-accent); color: #fff; font-size: .82rem; font-weight: 600; line-height: 1; letter-spacing: .08em; text-transform: uppercase; }
 .pdp-sku { margin: 14px 0 0; font-size: .66rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 
 .pdp-options { padding: 14px 0 22px; border-bottom: 1px solid var(--pdp-line); }
