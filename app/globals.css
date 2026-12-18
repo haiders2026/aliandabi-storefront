@@ -299,8 +299,8 @@ p { margin: 0 0 1em; }
   --font-display: var(--roboto);
   font-family: var(--roboto);
 }
-.pdp { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 32px; /* gallery 55% / buy panel 45% on desktop */ align-items: start; padding: 16px 16px 72px 12px; }
-.pdp-media { position: relative; min-width: 0; }
+.pdp { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 32px; /* gallery 55% / buy panel 45% on desktop */ align-items: stretch; /* both columns end together, so the image box matches the panel */ padding: 16px 16px 72px 12px; }
+.pdp-media { position: relative; min-width: 0; display: flex; flex-direction: column; }
 .pdp-back span { font-size: 1rem; letter-spacing: 0; }
 .pdp-back { display: inline-flex; gap: 8px; align-items: center; font-family: var(--sans); font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
 .pdp-back:hover { color: var(--pdp-accent); }
@@ -311,9 +311,14 @@ p { margin: 0 0 1em; }
 .gallery.has-thumbs { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
 .gallery-main { position: relative; background: #fff; outline: none; }
 .gallery.has-thumbs .gallery-main { grid-column: 2; grid-row: 1; }
-.pdp-media .gallery { margin-top: 64px; } /* lines the image up with the top of the buy panel */
-.gallery-zoom { overflow: hidden; height: clamp(420px, calc(100vh - var(--pdp-top) - 40px), 600px); } /* about the buy panel's height */
+.pdp-media .gallery { margin-top: 64px; flex: 1 0 auto; } /* lines the image up with the top of the buy panel and grows to its bottom */
+.pdp-media .gallery-main { height: 100%; display: flex; flex-direction: column; }
+.gallery-zoom { overflow: hidden; flex: 1 0 auto; min-height: clamp(420px, calc(100vh - var(--pdp-top) - 40px), 600px); } /* stretches to the buy panel's height */
 .gallery-zoom img { width: 100%; height: 100%; object-fit: contain; transition: transform .2s ease-out; }
+@media (min-width: 1001px) { /* desktop: the image fills whatever height the box stretches to, without pushing it taller */
+  .gallery-zoom { position: relative; }
+  .gallery-zoom > img, .gallery-video iframe, .gallery-video video { position: absolute; inset: 0; }
+}
 @media (hover: hover) and (pointer: fine) {
   .gallery-zoom { cursor: zoom-in; }
   .gallery-zoom.is-zoomed img { transform: scale(2.2); transform-origin: var(--zx) var(--zy); transition: none; }
@@ -350,12 +355,12 @@ p { margin: 0 0 1em; }
 .pdp-nav a { display: inline-flex; gap: 6px; align-items: center; height: 32px; padding: 0 14px; border: 1px solid var(--pdp-line); border-radius: 99px; font-family: var(--sans); font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); transition: border-color .15s, background .15s, color .15s; }
 .pdp-nav a span { font-size: .95rem; line-height: 1; letter-spacing: 0; }
 .pdp-nav a:hover { background: var(--pdp-accent); border-color: var(--pdp-accent); color: #fff; }
-/* Same height as the gallery image box beside it (see .gallery-zoom); scrolls inside if the content is taller */
-.pdp-panel { --pdp-panel-h: clamp(420px, calc(100vh - var(--pdp-top) - 40px), 600px); height: var(--pdp-panel-h); display: flex; flex-direction: column; overflow-y: auto; border: 1px solid var(--pdp-line); padding: 28px 28px 22px; font-family: var(--sans); scrollbar-width: thin; }
+/* Never scrolls inside: grows to fit its content, and the gallery image box beside it grows to the same height */
+.pdp-panel { min-height: clamp(420px, calc(100vh - var(--pdp-top) - 40px), 600px); display: flex; flex-direction: column; border: 1px solid var(--pdp-line); padding: 28px 28px 22px; font-family: var(--sans); }
 .pdp-panel > .buybox { flex: 1 0 auto; display: flex; flex-direction: column; }
 .pdp-panel .pdp-trust { margin-top: auto; } /* badges sit at the bottom of the tall panel */
 .pdp-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
-.pdp-title { font-family: var(--display); font-weight: 500; font-size: 1.85rem; line-height: 1.15; letter-spacing: .005em; font-variant-numeric: lining-nums; margin: 0; color: var(--ink); }
+.pdp-title { font-family: var(--display); font-weight: 500; font-size: 1.5rem; line-height: 1.2; letter-spacing: .005em; font-variant-numeric: lining-nums; margin: 0; color: var(--ink); }
 .pdp-price { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin: 24px 0 14px; }
 .pdp-price b { font-size: 1.6rem; font-weight: 600; line-height: 1.1; color: var(--ink); }
 .pdp-price b.is-sale { color: var(--sale); }
@@ -436,11 +441,12 @@ p { margin: 0 0 1em; }
 @media (max-width: 1000px) {
   .pdp { grid-template-columns: 1fr; padding: 12px 16px 40px; }
   .pdp-side { position: static; padding-top: 8px; }
-  .pdp-panel { height: auto; overflow: visible; }
+  .pdp-panel { min-height: 0; }
   .pdp-panel .pdp-trust { margin-top: 14px; }
   .pdp-tabs { margin: 40px 0 56px; }
   .pdp-related { padding-top: 48px; }
   .pdp-media .gallery { margin-top: 0; }
+  .pdp-media .gallery-main { height: auto; }
   .gallery-zoom { height: auto; max-height: none; min-height: 0; aspect-ratio: 1; }
   .gallery-thumbs-list { inset: 0; }
   .pdp-back { margin-bottom: 20px; }
@@ -451,7 +457,7 @@ p { margin: 0 0 1em; }
   .gallery-thumbs-list { position: static; flex-direction: row; overflow-x: auto; }
   .gallery-thumbs button { width: 60px; }
   .pdp-panel { padding: 18px 16px 6px; }
-  .pdp-title { font-size: 1.55rem; }
+  .pdp-title { font-size: 1.3rem; }
 }
 
 /* Cart */
