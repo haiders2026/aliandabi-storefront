@@ -290,9 +290,14 @@ p { margin: 0 0 1em; }
   --pdp-accent: var(--green);
   --pdp-line: #d9dce3;
     --pdp-top: 116px; /* distance from the top of the window while the panel sticks; about the header height */
-  --serif: var(--pdp-serif), "Marcellus", Georgia, serif;
-  --display: var(--pdp-display), "Cormorant Garamond", Georgia, serif; /* product title */
-  --sans: var(--pdp-sans), "Poppins", var(--font-roboto), Arial, sans-serif;
+  /* Product page is all Roboto (loaded in app/layout.tsx): titles, prices, labels, tabs, description and related products. */
+  --roboto: var(--font-roboto), Roboto, Arial, sans-serif;
+  --serif: var(--roboto);
+  --display: var(--roboto); /* product title */
+  --sans: var(--roboto);
+  --font-body: var(--roboto);
+  --font-display: var(--roboto);
+  font-family: var(--roboto);
 }
 .pdp { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 32px; /* gallery 55% / buy panel 45% on desktop */ align-items: start; padding: 16px 16px 72px 12px; }
 .pdp-media { position: relative; min-width: 0; }
