@@ -2,8 +2,6 @@ import Link from "next/link";
 import { CartLink } from "./CartLink";
 import { WishlistLink } from "./WishlistLink";
 
-const LOGO = "https://www.aliandabi.com/wp-content/uploads/thegem/logos/logo_bcec44bbb96912dec54d0f98ecadb25f_1x.png";
-
 const P = "/product-category/all_jewelry";
 
 // Same menu as the current WordPress site (hard-coded so empty categories still appear).
@@ -71,8 +69,8 @@ export function Header() {
       </div>
       <div className="header-main container">
         <Link href="/" className="logo" aria-label="ali&abi home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={LOGO} alt="ali&abi" height={44} />
+          {/* Live text instead of the old low-resolution PNG, so it stays sharp at any size */}
+          <span className="logo-text">ali&amp;abi</span>
         </Link>
         <nav className="nav" aria-label="Main">
           {NAV.map((item) => (
