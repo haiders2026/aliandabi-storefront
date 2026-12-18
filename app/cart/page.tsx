@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { TrustBadges } from "@/components/TrustBadges";
-import { display, sans, serif } from "@/lib/fonts";
 
 const FREE_SHIPPING_FROM = 100; // dollars; matches "Free Shipping – Orders Over $100" in the top bar
 
@@ -19,7 +18,7 @@ function fmt(minor: number, minorUnit: number, symbol: string) {
 export default function CartPage() {
   const { items, ready, count, subtotalMinor, setQty, remove, checkoutUrl } = useCart();
   const [coupon, setCoupon] = useState("");
-  const fonts = `pdp-page cart-page ${serif.variable} ${sans.variable} ${display.variable}`;
+  const fonts = "pdp-page cart-page";
 
   if (!ready) {
     return (
