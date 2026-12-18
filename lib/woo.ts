@@ -172,6 +172,25 @@ export async function getProducts(opts: ProductQuery = {}) {
   };
 }
 
+/**
+ * The Store API's normal search finds a simple product by its SKU, but not a variable product
+ * whose SKUs are on its variations. For SKU-like queries (one word with a digit, e.g. "KJ02348R"
+ * or "KJ02348R.EM-1-21F") this searches the variations too and returns their parent products.
+ */
+export async function getProductsByVariationSku(search: string, excludeIds: number[] = []): Promise<WooProduct[]> {
+  const term = search.trim();
+  if (!term || /\s/.test(term) || !/\d/.test(term)) return [];
+  const q = new URLSearchParams({ search: term, type: "variation", per_page: "50" });
+  const { data } = await getJson<WooProduct[]>(`${STORE}/products?${q}`, [], [TAGS.products]);
+  const parentIds = [...new Set((Array.isArray(data) ? data : []).map((v) => v.parent ?? 0))].filter(
+    (id) => id && !excludeIds.includes(id),
+  );
+  if (!parentIds.length) return [];
+  const pq = new URLSearchParams({ include: parentIds.join(","), per_page: String(parentIds.length) });
+  const { data: parents } = await getJson<WooProduct[]>(`${STORE}/products?${pq}`, [], [TAGS.products]);
+  return Array.isArray(parents) ? parents : [];
+}
+
 export async function getProductBySlug(slug: string): Promise<WooProduct | null> {
   // A slug lookup in the Store API also searches variations, and on this store the variations share
   // the parent's slug. Prefer the real product; if only a variation comes back, load its parent.

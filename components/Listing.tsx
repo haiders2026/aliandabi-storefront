@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { decodeEntities, getAttributes, getAttributeTerms, getCollectionData, getProducts, type ProductQuery } from "@/lib/woo";
+import { decodeEntities, getAttributes, getAttributeTerms, getCollectionData, getProducts, getProductsByVariationSku, type ProductQuery } from "@/lib/woo";
 import { FILTER_ATTRIBUTES, SORTS, STOCK_LABELS, filterHref, parseFilters, type Facets, type FilterState } from "@/lib/filters";
 import { ProductGrid } from "./ProductCard";
 import { FilterBar, ListingProvider, ListingResults } from "./FilterBar";
@@ -61,6 +61,13 @@ export async function Listing({
     Promise.all(configured.map((c) => getAttributeTerms(c.info!.id))),
   ]);
 
+  // A search for a variation SKU (e.g. "KJ02348R.EM-1-21F") also lists the products that own it,
+  // on the first page, when no other filters narrow the results.
+  const unfiltered = !query.attributes?.length && query.minPrice === undefined && query.maxPrice === undefined && !state.stock.length;
+  const skuMatches = search && state.page === 1 && unfiltered ? await getProductsByVariationSku(search, products.map((p) => p.id)) : [];
+  const shown = [...skuMatches, ...products];
+  const shownTotal = total + skuMatches.length;
+
   const counts = new Map((collection.attribute_counts ?? []).map((c) => [c.term, c.count]));
   const facets: Facets = {
     attributes: configured
@@ -97,10 +104,10 @@ export async function Listing({
   return (
     <ListingProvider>
      <section className="listing">
-      <FilterBar basePath={basePath} extra={extra} state={state} facets={facets} total={total} />
+      <FilterBar basePath={basePath} extra={extra} state={state} facets={facets} total={shownTotal} />
       <ListingResults>
-        <ProductGrid products={products} />
-        {products.length === 0 && (
+        <ProductGrid products={shown} />
+        {shown.length === 0 && (
           <p className="center">
             <Link href={filterHref(basePath, { attrs: {}, stock: [], sort: state.sort, page: 1 }, extra)} className="btn">
               Clear filters
