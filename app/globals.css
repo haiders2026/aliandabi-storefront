@@ -632,6 +632,13 @@ p { margin: 0 0 1em; }
 .home .collections { gap: clamp(12px, 1.5vw, 28px); }
 .home .split { gap: clamp(32px, 5vw, 96px); }
 .home .grid + .center { margin-top: clamp(40px, 5vw, 64px); }
+/* Home: no gold. Every accent (eyebrows, review/why top lines, stars, ticks, step lines) uses the header green,
+   and every button has the same 6px curve as the product-card buttons. */
+.home { --accent: var(--green); }
+.home .btn { border-radius: 6px; border-color: var(--green); color: var(--green); background: #fff; }
+.home .btn:hover { background: var(--green); border-color: var(--green); color: #fff; }
+.home .btn-primary, .home .concept .btn-primary, .home .spotlight .btn-primary { background: var(--green); border-color: var(--green); color: #fff; }
+.home .btn-primary:hover, .home .concept .btn-primary:hover, .home .spotlight .btn-primary:hover { background: #082d22; border-color: #082d22; color: #fff; }
 
 /* Home "From Concept to Creation": faded design-sketch background on the left, green instead of gold */
 .concept .concept-copy { position: relative; isolation: isolate; padding: clamp(40px, 6vw, 96px) clamp(16px, 3vw, 48px) clamp(40px, 6vw, 96px) 0; }
