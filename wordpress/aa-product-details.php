@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Aliandabi Product Details
  * Description: Stone, dimension and sizing fields for products and variations, shown on the Next.js storefront.
- * Version:     2.5.0
+ * Version:     2.5.1
  *
  * Install: replace the earlier stone-fields snippet with this whole file (Code Snippets plugin, or save it as
  *          wp-content/mu-plugins/aa-product-details.php). Do not run both at the same time.
@@ -285,26 +285,43 @@ function aa_stone_values( $product ) {
  * (minor units as strings, e.g. "245000" for $2,450.00). Null when the normal price is fine.
  */
 function aa_price_fallback( $product ) {
-	if ( ! $product instanceof WC_Product || ! $product->is_type( 'variable' ) || '' !== (string) $product->get_price() ) {
+	if ( ! $product instanceof WC_Product || ! $product->is_type( 'variable' ) || (float) $product->get_price() > 0 ) {
 		return null;
 	}
+	// Every variation, including disabled ones and ones WooCommerce hides because they are out of stock.
+	$ids = get_posts( array(
+		'post_type'      => 'product_variation',
+		'post_parent'    => $product->get_id(),
+		'post_status'    => array( 'publish', 'private' ),
+		'posts_per_page' => -1,
+		'fields'         => 'ids',
+	) );
 	$scale = pow( 10, wc_get_price_decimals() );
 	$best  = null;
 	$max   = null;
-	foreach ( $product->get_children() as $child_id ) {
-		$variation = wc_get_product( $child_id );
-		if ( ! $variation || 'publish' !== $variation->get_status() || '' === (string) $variation->get_price() ) {
+	foreach ( $ids as $id ) {
+		$regular = (float) get_post_meta( $id, '_regular_price', true );
+		$price   = (float) get_post_meta( $id, '_price', true );
+		if ( $price <= 0 ) {
+			$sale  = (float) get_post_meta( $id, '_sale_price', true );
+			$price = $sale > 0 ? $sale : $regular;
+		}
+		if ( $price <= 0 ) {
 			continue;
 		}
-		$price   = (float) wc_get_price_to_display( $variation );
-		$regular = (float) wc_get_price_to_display( $variation, array( 'price' => $variation->get_regular_price() ) );
 		if ( null === $best || $price < $best['price'] ) {
 			$best = array( 'price' => $price, 'regular' => max( $price, $regular ) );
 		}
 		$max = null === $max ? $price : max( $max, $price );
 	}
 	if ( null === $best ) {
-		return null;
+		// Last resort: the parent's own stored price, if WooCommerce kept one.
+		$parent = (float) get_post_meta( $product->get_id(), '_price', true );
+		if ( $parent <= 0 ) {
+			return null;
+		}
+		$best = array( 'price' => $parent, 'regular' => $parent );
+		$max  = $parent;
 	}
 	$minor = function ( $amount ) use ( $scale ) {
 		return (string) (int) round( $amount * $scale );
