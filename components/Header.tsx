@@ -70,7 +70,7 @@ export function Header() {
       <div className="header-main container">
         <Link href="/" className="logo" aria-label="ali&abi home">
           {/* Live text instead of the old low-resolution PNG, so it stays sharp at any size */}
-          <span className="logo-text">ali&amp;abi</span>
+          <span className="logo-text">ali<span className="amp">&amp;</span>abi</span>
         </Link>
         <nav className="nav" aria-label="Main">
           {NAV.map((item) => (

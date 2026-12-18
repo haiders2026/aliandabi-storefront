@@ -5,7 +5,7 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <h3 className="footer-brand">ali&amp;abi</h3>
+          <h3 className="footer-brand">ali<span className="amp">&amp;</span>abi</h3>
           <p>Fine jewelry, thoughtfully made — for the moments worth keeping.</p>
         </div>
         <div>

@@ -65,8 +65,10 @@ p { margin: 0 0 1em; }
 .topbar a:hover { color: var(--accent); }
 .header-main { display: flex; align-items: center; gap: 18px; padding-top: 14px; padding-bottom: 14px; }
 .logo { flex: none; }
-.logo { display: inline-flex; align-items: center; height: 44px; color: #fff; }
-.logo-text { font-family: var(--font-roboto), Roboto, Arial, sans-serif; font-weight: 500; font-size: 40px; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; -webkit-font-smoothing: antialiased; }
+.logo { display: inline-flex; align-items: center; height: 48px; color: #fff; }
+.logo-text { font-family: var(--font-roboto), Roboto, Arial, sans-serif; font-weight: 500; font-size: 48px; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; -webkit-font-smoothing: antialiased; }
+/* The ampersand is scaled down so it is no taller than the lowercase a (Roboto: x-height ≈ 74% of the & height) */
+.logo-text .amp, .footer-brand .amp { font-size: .74em; margin: 0 .02em; }
 .nav { display: flex; gap: 0; flex: 1; flex-wrap: nowrap; white-space: nowrap; justify-content: center; }
 .nav-item { position: relative; }
 .nav-item > a { font-family: var(--font-roboto), Roboto, Arial, sans-serif; font-weight: 500; display: block; padding: 8px 9px; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: #fff; }
@@ -506,7 +508,7 @@ p { margin: 0 0 1em; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; }
 .site-footer li { margin-bottom: 8px; }
 .site-footer a:hover { color: var(--accent); }
-.footer-brand { color: #fff; font-family: var(--font-roboto), Roboto, Arial, sans-serif; font-weight: 500; font-size: 36px; line-height: 1; letter-spacing: -0.02em; margin: 0 0 16px; }
+.footer-brand { color: #fff; font-family: var(--font-roboto), Roboto, Arial, sans-serif; font-weight: 500; font-size: 44px; line-height: 1; letter-spacing: -0.02em; margin: 0 0 16px; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 40px; }
 .footer-legal { border-top: 1px solid #333; margin-top: 40px; padding-top: 18px; padding-bottom: 28px; font-size: .8rem; color: #8d8a83; }
 
@@ -526,7 +528,7 @@ p { margin: 0 0 1em; }
   .collections { grid-template-columns: repeat(2, 1fr); }
   .topbar { flex-direction: column; text-align: center; gap: 2px; }
   .search input { width: 120px; }
-  .logo-text { font-size: 32px; }
+  .logo-text { font-size: 38px; }
   .hero-inner { padding-top: 110px; padding-bottom: 110px; }
   .trust, .footer-grid { grid-template-columns: 1fr; }
 }
