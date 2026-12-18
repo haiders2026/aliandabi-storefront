@@ -95,7 +95,13 @@ export function Header() {
         </nav>
         <div className="header-actions">
           <form action="/search" className="search">
-            <input type="search" name="q" placeholder="Search" aria-label="Search products" />
+            <input type="search" name="q" placeholder="Search" aria-label="Search products" required minLength={2} />
+            <button type="submit" aria-label="Search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </button>
           </form>
           <WishlistLink />
           <CartLink />
