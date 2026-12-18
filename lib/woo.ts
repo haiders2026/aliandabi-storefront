@@ -97,6 +97,34 @@ async function getJson<T>(url: string, fallback: T, tags: string[] = []): Promis
   }
 }
 
+type PriceFallback = { price: string; regular_price: string; min_amount: string; max_amount: string };
+
+/**
+ * A variable product whose variations are all out of stock comes back from the Store API with a price
+ * of 0 (WooCommerce's "Hide out of stock items" leaves those variations out). The WordPress plugin
+ * wordpress/aa-product-details.php (v2.5.0+) sends the real price in extensions.aliandabi.price_fallback;
+ * this puts it in place so every page shows it.
+ */
+function withPrice<T extends WooProduct | null>(p: T): T {
+  if (!p || Number(p.prices?.price) > 0) return p;
+  const fb = (p as { extensions?: { aliandabi?: { price_fallback?: PriceFallback | null } } }).extensions?.aliandabi?.price_fallback;
+  if (!fb || !(Number(fb.price) > 0)) return p;
+  const onSale = Number(fb.regular_price) > Number(fb.price);
+  return {
+    ...p,
+    prices: {
+      ...p.prices,
+      price: fb.price,
+      regular_price: fb.regular_price,
+      sale_price: fb.price,
+      price_range: fb.min_amount === fb.max_amount ? null : { min_amount: fb.min_amount, max_amount: fb.max_amount },
+    } as Money,
+    on_sale: p.on_sale || onSale,
+  };
+}
+
+const withPrices = (list: WooProduct[]) => list.map((p) => withPrice(p));
+
 export function decodeEntities(input: string): string {
   return input
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
@@ -164,7 +192,7 @@ export async function getProducts(opts: ProductQuery = {}) {
   if (opts.orderby) q.set("orderby", opts.orderby);
   if (opts.order) q.set("order", opts.order);
   const { data, headers } = await getJson<WooProduct[]>(`${STORE}/products?${q}`, [], [TAGS.products]);
-  const products = Array.isArray(data) ? data : [];
+  const products = withPrices(Array.isArray(data) ? data : []);
   return {
     products,
     totalPages: Number(headers?.get("x-wp-totalpages") ?? 1) || 1,
@@ -188,7 +216,7 @@ export async function getProductsByVariationSku(search: string, excludeIds: numb
   if (!parentIds.length) return [];
   const pq = new URLSearchParams({ include: parentIds.join(","), per_page: String(parentIds.length) });
   const { data: parents } = await getJson<WooProduct[]>(`${STORE}/products?${pq}`, [], [TAGS.products]);
-  return Array.isArray(parents) ? parents : [];
+  return withPrices(Array.isArray(parents) ? parents : []);
 }
 
 export async function getProductBySlug(slug: string): Promise<WooProduct | null> {
@@ -199,14 +227,14 @@ export async function getProductBySlug(slug: string): Promise<WooProduct | null>
   ]);
   if (!Array.isArray(data) || !data.length) return null;
   const product = data.find((p) => p.type !== "variation");
-  if (product) return product;
+  if (product) return withPrice(product);
   const parentId = data[0].parent;
   return parentId ? getProductById(parentId) : null;
 }
 
 export async function getProductById(id: number): Promise<WooProduct | null> {
   const { data } = await getJson<WooProduct | null>(`${STORE}/products/${id}`, null, [TAGS.productId(id)]);
-  return data && typeof data === "object" && "id" in data ? data : null;
+  return data && typeof data === "object" && "id" in data ? withPrice(data) : null;
 }
 
 export async function getCategories(): Promise<WooCategory[]> {

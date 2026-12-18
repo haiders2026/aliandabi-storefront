@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Aliandabi Product Details
  * Description: Stone, dimension and sizing fields for products and variations, shown on the Next.js storefront.
- * Version:     2.4.0
+ * Version:     2.5.0
  *
  * Install: replace the earlier stone-fields snippet with this whole file (Code Snippets plugin, or save it as
  *          wp-content/mu-plugins/aa-product-details.php). Do not run both at the same time.
@@ -276,6 +276,47 @@ function aa_stone_values( $product ) {
 	return $out;
 }
 
+/* ---------- Price of an out-of-stock variable product ---------- */
+
+/**
+ * With "Hide out of stock items" on, WooCommerce leaves out-of-stock variations out of a variable
+ * product's price, so a product whose variations are all out of stock reports a price of 0.
+ * This works out the price from every published variation instead, in the Store API's money format
+ * (minor units as strings, e.g. "245000" for $2,450.00). Null when the normal price is fine.
+ */
+function aa_price_fallback( $product ) {
+	if ( ! $product instanceof WC_Product || ! $product->is_type( 'variable' ) || '' !== (string) $product->get_price() ) {
+		return null;
+	}
+	$scale = pow( 10, wc_get_price_decimals() );
+	$best  = null;
+	$max   = null;
+	foreach ( $product->get_children() as $child_id ) {
+		$variation = wc_get_product( $child_id );
+		if ( ! $variation || 'publish' !== $variation->get_status() || '' === (string) $variation->get_price() ) {
+			continue;
+		}
+		$price   = (float) wc_get_price_to_display( $variation );
+		$regular = (float) wc_get_price_to_display( $variation, array( 'price' => $variation->get_regular_price() ) );
+		if ( null === $best || $price < $best['price'] ) {
+			$best = array( 'price' => $price, 'regular' => max( $price, $regular ) );
+		}
+		$max = null === $max ? $price : max( $max, $price );
+	}
+	if ( null === $best ) {
+		return null;
+	}
+	$minor = function ( $amount ) use ( $scale ) {
+		return (string) (int) round( $amount * $scale );
+	};
+	return array(
+		'price'         => $minor( $best['price'] ),
+		'regular_price' => $minor( $best['regular'] ),
+		'min_amount'    => $minor( $best['price'] ),
+		'max_amount'    => $minor( $max ),
+	);
+}
+
 /* ---------- Public Store API (what the storefront reads) ---------- */
 
 add_action( 'woocommerce_blocks_loaded', function () {
@@ -293,6 +334,7 @@ add_action( 'woocommerce_blocks_loaded', function () {
 				'variant_title'       => $is_variation ? trim( (string) $product->get_meta( AA_VARIANT_TITLE, true ) ) : '',
 				'variant_description' => '' === $description ? '' : wp_kses_post( wpautop( $description ) ),
 				'videos'              => aa_vimeo_values( $product ),
+				'price_fallback'      => aa_price_fallback( $product ),
 			);
 		},
 		'schema_callback' => function () {
@@ -319,6 +361,12 @@ add_action( 'woocommerce_blocks_loaded', function () {
 					'description' => 'Video links for the gallery, Vimeo or direct files (a variation without its own gets the product links).',
 					'type'        => 'array',
 					'items'       => array( 'type' => 'string' ),
+					'context'     => array( 'view', 'edit' ),
+					'readonly'    => true,
+				),
+				'price_fallback'      => array(
+					'description' => 'Price from all variations when every variation is out of stock (null otherwise).',
+					'type'        => array( 'object', 'null' ),
 					'context'     => array( 'view', 'edit' ),
 					'readonly'    => true,
 				),
