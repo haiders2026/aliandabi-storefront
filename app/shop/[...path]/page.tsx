@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/BuyBox";
 import { Gallery } from "@/components/Gallery";
 import { ProductGrid } from "@/components/ProductCard";
-import { WC_BASE, categoryPath, decodeEntities, getCategories, getProductBySlug, getProducts, getReviews, productPath } from "@/lib/woo";
+import { WC_BASE, categoryPath, decodeEntities, getCategories, getProductBySlug, getProducts, getReviews, getVariationsByParents, productPath } from "@/lib/woo";
+import { defaultSelection } from "@/lib/defaultVariant";
 import { Reviews } from "@/components/Reviews";
 import { DescriptionPanel, ProductTabs, SpecsTable } from "@/components/ProductTabs";
 import { extractDetails } from "@/lib/productDetails";
@@ -48,12 +49,15 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(path[path.length - 1]);
   if (!product) notFound();
 
-  const [cats, related, reviews, neighbors, videos] = await Promise.all([
+  const isVariable = product.type === "variable" && product.variations.length > 0;
+  const [cats, related, reviews, neighbors, videos, variationSummaries] = await Promise.all([
     getCategories(),
     product.categories[0] ? getProducts({ category: product.categories[0].slug, perPage: 5 }) : Promise.resolve({ products: [] }),
     getReviews(product.id),
     getNeighbors(product.categories[0]?.slug, product.id),
     getVideos(product),
+    // Variation prices, to preselect the cheapest option when the page opens.
+    isVariable ? getVariationsByParents([product.id]).catch(() => []) : Promise.resolve([]),
   ]);
 
   const name = decodeEntities(product.name);
@@ -61,6 +65,7 @@ export default async function ProductPage({ params }: Props) {
   const variationAttributes = product.attributes
     .filter((a) => a.has_variations)
     .map((a) => ({ name: a.name, terms: a.terms.map((t) => ({ name: decodeEntities(t.name), slug: t.slug })) }));
+  const initialSelection = isVariable ? defaultSelection(variationAttributes, product.variations, variationSummaries) : {};
   const details = product.description || product.short_description;
   // Stone / dimension / sizing fields from WordPress (empty ones are never sent).
   const productDetails = extractDetails(product);
@@ -135,6 +140,7 @@ export default async function ProductPage({ params }: Props) {
               purchasable={product.is_purchasable}
               variationAttributes={variationAttributes}
               variations={product.variations}
+              initialSelection={initialSelection}
             />
 
           </aside>

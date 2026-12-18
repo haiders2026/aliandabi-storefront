@@ -68,6 +68,7 @@ export type BuyBoxProps = {
   purchasable: boolean;
   variationAttributes: Attr[]; // only attributes that drive variations
   variations: Variation[];
+  initialSelection?: Record<string, string>; // options picked when the page opens (cheapest variation)
 };
 
 function money(value: string, p: PriceBlock) {
@@ -109,10 +110,13 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 export function BuyBox(props: BuyBoxProps) {
   const { add } = useCart();
   const [qty, setQty] = useState(1);
-  // Yellow gold is picked by default on the Material/Metal row when the product offers it.
+  // A full variation is picked when the page opens: the cheapest one (smallest stone weight on a tie),
+  // worked out on the server. Without it, yellow gold is still picked on the Material/Metal row.
   const [selected, setSelected] = useState<Record<string, string>>(() => {
+    if (props.type !== "variable") return {};
+    const init = props.initialSelection ?? {};
+    if (Object.keys(init).length && props.variations.some((v) => fits(v, init))) return { ...init };
     const start: Record<string, string> = {};
-    if (props.type !== "variable") return start;
     for (const a of props.variationAttributes) {
       if (swatchKind(a.name) !== "metal") continue;
       const yellow = a.terms.find((t) => /yellow/i.test(t.name) || /yellow/i.test(t.slug));
