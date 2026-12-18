@@ -506,7 +506,7 @@ p { margin: 0 0 1em; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; }
 .site-footer li { margin-bottom: 8px; }
 .site-footer a:hover { color: var(--accent); }
-.footer-brand { color: #fff; font-size: 1.8rem; }
+.footer-brand { color: #fff; font-family: var(--font-roboto), Roboto, Arial, sans-serif; font-weight: 500; font-size: 36px; line-height: 1; letter-spacing: -0.02em; margin: 0 0 16px; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 40px; }
 .footer-legal { border-top: 1px solid #333; margin-top: 40px; padding-top: 18px; padding-bottom: 28px; font-size: .8rem; color: #8d8a83; }
 
